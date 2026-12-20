@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulsar · Som: música feita de equações</title>
+<meta name="description" content="Escolha um estilo e um clima e a matemática compõe e toca a música. Cada som é uma fórmula, e dá para ver a equação acontecendo. Uma ferramenta da Pulsar, feita pela hellys.">
+<meta name="theme-color" content="#08070d">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="Pulsar">
+<meta property="og:title" content="Pulsar · Som: música feita de equações">
+<meta property="og:description" content="Sem gravação, sem IA, sem direito autoral. Você escolhe, a matemática toca.">
+<meta property="og:url" content="https://opulsar.com.br/som/">
+<meta property="og:image" content="https://opulsar.com.br/og.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2308070d'/%3E%3Cpath d='M16 16 25.5 2.5 29.5 6.5Z M16 16 6.5 29.5 2.5 25.5Z' fill='%23e4ff3a'/%3E%3Ccircle cx='16' cy='16' r='4.6' fill='%23e4ff3a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Unbounded:wght@500;700;900&display=swap">
+<style>
+:root{--noite:#08070d;--chumbo:#13111d;--chumbo-2:#1c1929;--linha:#2c2842;--texto:#f6f4ff;--apagado:#aaa4c6;--pulso:#e4ff3a;--choque:#ff2d8a;--raio:#2de2ff;--brasa:#ff7a1a;--tinta:#08070d;
+ --f-display:"Unbounded","Arial Black",system-ui,sans-serif;--f-texto:"Figtree",system-ui,"Segoe UI",sans-serif;--f-mono:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+ --lado:clamp(16px,4vw,48px);--max:1200px;--batida:1.3373s;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;scroll-padding-top:80px}
+body{margin:0;background:var(--noite);color:var(--texto);font:400 1.0625rem/1.6 var(--f-texto);overflow-x:clip;-webkit-font-smoothing:antialiased}
+canvas{display:block} button{font:inherit;color:inherit}
+::selection{background:var(--pulso);color:var(--tinta)}
+:focus-visible{outline:3px solid var(--raio);outline-offset:3px;border-radius:6px}
+@keyframes gira{to{transform:rotate(360deg)}}
+/* abertura */
+.abertura[hidden]{display:none}.abertura{position:fixed;inset:0;z-index:200;background:var(--noite);display:grid;place-items:center;cursor:pointer}
+.abertura canvas{position:absolute;inset:0;width:100%;height:100%}
+.abertura-rotulo{position:absolute;top:18%;left:0;right:0;text-align:center;margin:0;font:700 .74rem/1 var(--f-mono);letter-spacing:.2em;text-transform:uppercase;color:var(--apagado);animation:rot .6s .2s both}
+.abertura-palavra{position:absolute;bottom:16%;left:0;right:0;margin:0;display:flex;justify-content:center;font:900 clamp(3.6rem,15vw,11rem)/.86 var(--f-display);letter-spacing:-.045em}
+.abertura-palavra span{display:inline-block;opacity:0;text-shadow:.045em .045em 0 var(--choque)}
+.abertura.palavra-entra .abertura-palavra span{animation:letra .55s cubic-bezier(.2,1.6,.4,1) calc(var(--i)*70ms) both}
+.abertura-palavra span.l{color:var(--pulso)}
+.abertura-pular{position:absolute;right:20px;bottom:20px;padding:10px 16px;border-radius:999px;cursor:pointer;background:rgba(8,7,13,.6);border:1.5px solid var(--linha);color:var(--apagado);font:700 .72rem/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase}
+.abertura.saindo{animation:sai .55s cubic-bezier(.7,0,.84,0) forwards;pointer-events:none}
+@keyframes rot{from{opacity:0;transform:translateY(8px)}}
+@keyframes letra{from{opacity:0;transform:translateY(.5em) scale(1.9) rotate(-8deg)}to{opacity:1;transform:none}}
+@keyframes sai{to{opacity:0;transform:scale(1.06)}}
+/* topo */
+.topo{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px var(--lado);background:rgba(8,7,13,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--linha)}
+.marca{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--texto)}
+.marca svg{width:30px;height:30px;fill:var(--pulso)}
+.marca .feixes{transform-origin:16px 16px;animation:gira calc(var(--batida)*4) linear infinite}
+.marca-nome{font:900 1.05rem/1 var(--f-display);text-transform:uppercase;letter-spacing:.02em}
+.marca-nome i{font-style:normal;color:var(--tinta);background:var(--pulso);padding:.12em .32em .1em;border-radius:6px;margin-left:6px;font-size:.8em}
+.menu{display:flex;gap:clamp(14px,2.4vw,30px);align-items:center}
+.menu a{font:700 .78rem/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;text-decoration:none;color:var(--apagado);padding:8px 0;position:relative}
+.menu a::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:2px;background:var(--pulso);transform:scaleX(0);transform-origin:left;transition:transform .2s}
+.menu a:hover{color:var(--texto)} .menu a:hover::after{transform:scaleX(1)}
+@media(max-width:640px){.menu a.some{display:none}}
+/* hero */
+.hero{position:relative;isolation:isolate;padding:clamp(48px,8vw,96px) var(--lado) 40px;overflow:hidden}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;opacity:.55}
+.dentro{max-width:var(--max);margin:0 auto}
+.kicker{margin:0;font:700 .78rem/1.3 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--pulso)}
+.palavra{margin:.12em 0 .14em;font:900 clamp(3.6rem,14vw,11rem)/.86 var(--f-display);letter-spacing:-.045em;display:flex}
+.palavra span{display:inline-block;transform-origin:50% 100%;text-shadow:.045em .045em 0 var(--choque)}
+.palavra span.bate{animation:bate .5s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(var(--i)*45ms)}
+@keyframes bate{0%{transform:none}35%{transform:translateY(-.07em) scaleY(1.1);color:var(--pulso);text-shadow:.045em .045em 0 var(--choque),0 0 .3em rgba(228,255,58,.55)}100%{transform:none}}
+.lead{max-width:40ch;margin:0;font-size:clamp(1.12rem,2.1vw,1.38rem);line-height:1.5}
+.lead mark{background:var(--pulso);color:var(--tinta);padding:0 .22em;border-radius:4px;font-weight:700}
+/* faixas */
+.faixas{position:relative;z-index:2;height:120px;pointer-events:none;overflow:hidden;margin:6px 0 -10px}
+.faixa{position:absolute;left:-24px;right:-24px;top:30px;overflow:hidden;padding:.72em 0;border-block:3px solid var(--tinta)}
+.faixa-a{background:var(--pulso);color:var(--tinta);transform:rotate(-2.2deg);z-index:2}
+.faixa-b{background:var(--choque);color:var(--tinta);transform:rotate(1.6deg);top:38px}
+.trilho{display:flex;width:max-content;animation:corre 36s linear infinite}
+.faixa-b .trilho{animation-duration:44s;animation-direction:reverse}
+.faixa span{font:900 clamp(.95rem,2.2vw,1.45rem)/1 var(--f-display);text-transform:uppercase;white-space:nowrap;padding-right:.3em}
+@keyframes corre{to{transform:translateX(-50%)}}
+/* seções e passos */
+.secao{max-width:calc(var(--max) + var(--lado)*2);margin:0 auto;padding:clamp(40px,6vw,70px) var(--lado) 0}
+.titulo{margin:.3em 0 .5em;font:900 clamp(1.8rem,5vw,3.4rem)/.98 var(--f-display);letter-spacing:-.035em;text-transform:uppercase}
+.titulo em{font-style:normal;display:inline-block;color:var(--tinta);background:var(--choque);padding:.02em .14em .06em;border-radius:.08em;transform:rotate(-2deg)}
+.titulo small{display:block;font:500 1rem/1.4 var(--f-texto);letter-spacing:0;text-transform:none;color:var(--apagado);margin-top:.6em}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:18px}
+.card{--cor:var(--pulso);position:relative;padding:20px 20px 22px;background:var(--chumbo);border:2px solid var(--linha);border-radius:24px;cursor:pointer;text-align:left;transition:transform .2s,box-shadow .2s,border-color .2s,background .25s}
+.card:hover{border-color:var(--cor);transform:translate(-3px,-3px);box-shadow:6px 6px 0 var(--cor)}
+.card.sel{border-color:var(--cor);background:var(--chumbo-2);transform:translate(-3px,-3px);box-shadow:6px 6px 0 var(--cor)}
+.card.mix{border-style:dashed;border-color:var(--cor)}
+.card-num{font:700 .74rem/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cor)}
+.card-titulo{margin:12px 0 8px;font:700 1.25rem/1.15 var(--f-display);letter-spacing:-.01em}
+.card-gancho{margin:0;color:var(--apagado);font-size:.95rem}
+.card .marca-sel{position:absolute;top:16px;right:16px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--linha);font:900 .8rem var(--f-display);color:var(--tinta)}
+.card.sel .marca-sel{background:var(--cor);border-color:var(--cor)}
+.card.mix .marca-sel{background:none;border-color:var(--cor);color:var(--cor)}
+.pilulas{display:flex;flex-wrap:wrap;gap:10px}
+.pilula{--cor:var(--pulso);display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;cursor:pointer;border:2px solid var(--linha);background:var(--chumbo);font:700 .78rem/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;transition:.15s}
+.pilula:hover{border-color:var(--cor)}
+.pilula.sel{background:var(--cor);border-color:var(--cor);color:var(--tinta);box-shadow:4px 4px 0 var(--choque)}
+.pilula.fora{opacity:.4;text-decoration:line-through}
+.pilula .ponto{width:9px;height:9px;border-radius:50%;background:var(--cor)}
+.pilula.sel .ponto{background:var(--tinta)}
+.ajustes{display:grid;grid-template-columns:1fr 1fr;gap:22px;background:var(--chumbo);border:2px solid var(--linha);border-radius:24px;padding:22px 24px}
+.ajustes label{display:flex;justify-content:space-between;font:700 .78rem/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--apagado)}
+.ajustes label b{color:var(--pulso)}
+input[type=range]{width:100%;accent-color:var(--pulso);margin-top:12px}
+/* botões */
+.botao{display:inline-flex;align-items:center;justify-content:center;gap:.5em;padding:1.05em 1.5em;border-radius:999px;border:2px solid var(--texto);font:700 .82rem/1 var(--f-display);letter-spacing:.03em;text-transform:uppercase;text-decoration:none;cursor:pointer;background:none;transition:transform .15s,box-shadow .15s,background .15s,color .15s}
+.botao-cheio{background:var(--pulso);border-color:var(--pulso);color:var(--tinta);box-shadow:5px 5px 0 var(--choque)}
+.botao-cheio:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--choque)}
+.botao-cheio:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--choque)}
+.botao-choque{background:var(--choque);border-color:var(--choque);color:var(--tinta);box-shadow:5px 5px 0 var(--pulso)}
+.botao-choque:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--pulso)}
+.botao-vazado{color:var(--texto);background:rgba(8,7,13,.5)}
+.botao-vazado:hover{background:var(--texto);color:var(--tinta)}
+.botao:disabled{opacity:.35;cursor:default;transform:none;box-shadow:none}
+.grande{font-size:1rem;padding:1.15em 1.9em}
+.acoes{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-top:30px}
+.receita{flex:1;min-width:240px;color:var(--apagado);margin:0}
+.receita b{color:var(--texto)} .receita mark{background:var(--pulso);color:var(--tinta);padding:0 .22em;border-radius:4px;font-weight:700}
+/* laboratório */
+.lab{position:relative;margin-top:24px;border:2px solid var(--linha);border-radius:28px;overflow:hidden;background:var(--noite);box-shadow:8px 8px 0 var(--choque)}
+#tela{width:100%;height:clamp(480px,62vh,640px)}
+.controles{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:16px 18px;border-top:2px solid var(--linha);background:var(--chumbo)}
+#status{margin-left:auto;font:500 .78rem/1.3 var(--f-mono);color:var(--apagado);letter-spacing:.04em}
+#barra{position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--linha)}
+#barra i{display:block;height:100%;width:0;background:var(--pulso);box-shadow:0 0 10px var(--pulso)}
+/* avançado */
+details{margin-top:28px;background:var(--chumbo);border:2px solid var(--linha);border-radius:24px;padding:18px 22px}
+summary{cursor:pointer;list-style:none;font:700 1rem var(--f-display);text-transform:uppercase}
+summary::before{content:"+ ";color:var(--pulso)} details[open] summary::before{content:"− "}
+summary span{font:500 .9rem var(--f-texto);text-transform:none;color:var(--apagado);margin-left:8px}
+.av{display:grid;grid-template-columns:1fr 1.2fr;gap:22px;margin-top:16px}
+.av label{display:block;font:700 .72rem/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--apagado);margin:14px 0 6px}
+textarea,.av input:not([type=range]):not([type=checkbox]),select{width:100%;background:var(--noite);border:2px solid var(--linha);color:var(--texto);border-radius:12px;padding:9px 11px;font:500 .85rem var(--f-mono)}
+textarea{min-height:92px;resize:vertical}
+textarea:focus,input:focus,select:focus{outline:none;border-color:var(--raio)}
+table{width:100%;border-collapse:collapse;font-size:.8rem}
+th{font:700 .62rem var(--f-mono);color:var(--apagado);padding:4px 2px;writing-mode:vertical-rl;transform:rotate(180deg);height:74px;text-align:left;letter-spacing:.06em;text-transform:uppercase}
+th.h{writing-mode:horizontal-tb;transform:none;height:auto}
+td{padding:3px 2px;text-align:center;border-top:1px solid var(--linha)}
+td input[type=text]{padding:5px 7px!important} td input[type=number]{width:54px!important;padding:5px!important}
+td input[type=checkbox]{width:17px;height:17px;accent-color:var(--pulso)}
+.grade{display:grid;grid-template-columns:64px repeat(16,1fr);gap:3px;align-items:center}
+.grade .nm{font:700 .66rem var(--f-mono);text-transform:uppercase;color:var(--apagado)}
+.q{height:22px;border-radius:5px;background:var(--chumbo-2);cursor:pointer}
+.q:nth-child(4n+2){box-shadow:inset 0 0 0 1.5px var(--linha)}
+.q.on{background:var(--choque);box-shadow:0 0 10px rgba(255,45,138,.55)}
+.dica{color:var(--apagado);font-size:.85rem;margin-top:6px}
+.dica code{font-family:var(--f-mono);color:var(--pulso)}
+.mini{padding:.7em 1.1em;font-size:.7rem}
+/* como funciona */
+.formulas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px}
+.formula{--cor:var(--pulso);background:var(--chumbo);border:2px solid var(--linha);border-radius:20px;padding:16px 18px}
+.formula b{font:700 .74rem/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cor)}
+.formula code{display:block;font:700 .86rem/1.5 var(--f-mono);margin:10px 0 6px;color:var(--texto)}
+.formula p{margin:0;color:var(--apagado);font-size:.92rem}
+/* rodapé */
+.rodape{max-width:calc(var(--max) + var(--lado)*2);margin:80px auto 0;padding:30px var(--lado) 50px;border-top:2px solid var(--linha);display:flex;flex-wrap:wrap;gap:14px 30px;justify-content:space-between;align-items:center;color:var(--apagado);font-size:.95rem}
+.rodape a{color:var(--texto);text-underline-offset:3px}
+.hellys{font:900 1.3rem var(--f-display);color:var(--texto);text-decoration:none;letter-spacing:-.02em}
+.hellys span{color:var(--choque)}
+@media(max-width:860px){.ajustes,.av{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script>
+(function(){var h=document.documentElement;try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&sessionStorage.getItem("pulsar-som:abertura")!=="vista")h.classList.add("com-abertura")}catch(e){}})();
+</script>
+</head>
+<body>
+<div class="abertura" hidden>
+  <canvas aria-hidden="true"></canvas>
+  <p class="abertura-rotulo">PSR B1919+21 · transformando o sinal em som</p>
+  <p class="abertura-palavra" aria-hidden="true"><span style="--i:0">S</span><span style="--i:1">O</span><span style="--i:2" class="l">M</span></p>
+  <button class="abertura-pular" type="button">Pular abertura</button>
+</div>
+
+<header class="topo">
+  <a class="marca" href="https://opulsar.com.br/" aria-label="Pulsar, ir para o site">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><g class="feixes"><path d="M16 16 25.5 2.5 29.5 6.5Z M16 16 6.5 29.5 2.5 25.5Z"/></g><circle cx="16" cy="16" r="4.6"/></svg>
+    <span class="marca-nome">Pulsar<i>SOM</i></span>
+  </a>
+  <nav class="menu" aria-label="Seções">
+    <a href="#criar">Criar</a><a href="#laboratorio">Laboratório</a><a href="#formulas" class="some">As fórmulas</a><a href="https://opulsar.com.br/" class="some">Pulsar ↗</a>
+  </nav>
+</header>
+
+<section class="hero" id="inicio">
+  <canvas id="ceu" aria-hidden="true"></canvas>
+  <div class="dentro">
+    <p class="kicker">Cada som aqui é uma equação · 0 gravações · 0 IA</p>
+    <h1 class="palavra" aria-label="Som"><span style="--i:0">S</span><span style="--i:1">O</span><span style="--i:2" style="color:var(--pulso)">M</span></h1>
+    <p class="lead">Escolha um estilo e um clima. A <mark>matemática compõe e toca</mark> a música, e você vê cada fórmula acontecendo na tela. Não precisa saber nada de música.</p>
+    <div class="acoes"><a class="botao botao-cheio grande" href="#criar">Começar</a><button class="botao botao-vazado grande" id="dadoTopo">Me surpreenda</button></div>
+  </div>
+</section>
+
+<div class="faixas" aria-hidden="true">
+  <div class="faixa faixa-b"><div class="trilho"><span>f(t) = 48 + 272·e^(−t/0,04) ✦ Σ serra(f·2^(11i/1200)) ✦ tanh(k·sin 2πft) ✦ e^(−t/τ) ✦ f(t) = 48 + 272·e^(−t/0,04) ✦ Σ serra(f·2^(11i/1200)) ✦ tanh(k·sin 2πft) ✦ e^(−t/τ) ✦&nbsp;</span></div></div>
+  <div class="faixa faixa-a"><div class="trilho"><span>Hardstyle ✦ Rock ✦ Chefe épico ✦ Canção de ninar ✦ Exploração ✦ Synthwave ✦ Trap ✦ Terror ✦ Hardstyle ✦ Rock ✦ Chefe épico ✦ Canção de ninar ✦ Exploração ✦ Synthwave ✦ Trap ✦ Terror ✦&nbsp;</span></div></div>
+</div>
+
+<section class="secao" id="criar">
+  <p class="kicker">Passo 01</p><h2 class="titulo">Escolha o <em>estilo</em></h2>
+  <div class="cards" id="estilos"></div>
+
+  <p class="kicker" style="margin-top:46px">Passo 02 · opcional</p><h2 class="titulo">Misture com <em>outro</em><small>A música começa num estilo e explode no outro. Foi assim que a canção de ninar da Rainha virou briga de chefe.</small></h2>
+  <div class="pilulas" id="mistura"></div>
+
+  <p class="kicker" style="margin-top:46px">Passo 03</p><h2 class="titulo">Qual o <em>clima</em>?<small>Muda as notas que a música pode usar.</small></h2>
+  <div class="pilulas" id="clima"></div>
+
+  <p class="kicker" style="margin-top:46px">Passo 04</p><h2 class="titulo">Ajuste <em>fino</em></h2>
+  <div class="ajustes">
+    <div><label>Energia <b id="vEnergia"></b></label><input type="range" id="energia" min="0" max="1" step=".01" value=".6"></div>
+    <div><label>Duração <b id="vDur"></b></label><input type="range" id="dur" min="20" max="150" step="5" value="60"></div>
+    <div style="grid-column:1/-1"><label style="margin-bottom:12px">Instrumentos <span style="text-transform:none;letter-spacing:0">clique para tirar ou pôr</span></label><div class="pilulas" id="instrumentos"></div></div>
+  </div>
+  <div class="acoes">
+    <button class="botao botao-cheio grande" id="criarBtn">Criar música</button>
+    <button class="botao botao-choque grande" id="dado">Me surpreenda</button>
+    <p class="receita" id="receita"></p>
+  </div>
+</section>
+
+<section class="secao" id="laboratorio">
+  <p class="kicker">O laboratório</p><h2 class="titulo">Veja a <em>equação</em> tocar<small>Cada linha que sobe é um pulso da sua música, como no registro do primeiro pulsar. Em cima, a fórmula que está soando agora.</small></h2>
+  <div class="lab">
+    <canvas id="tela"></canvas>
+    <div class="controles">
+      <button class="botao botao-cheio" id="tocar" disabled>▶ Tocar</button>
+      <button class="botao botao-vazado" id="outra" disabled>Outra versão</button>
+      <button class="botao botao-choque" id="baixar" disabled>Baixar .wav</button>
+      <span id="status">escolha um estilo e clique em criar música</span>
+    </div>
+    <div id="barra"><i></i></div>
+  </div>
+
+  <details id="avancado">
+    <summary>Modo avançado <span>para mexer nas notas, nas partes e na batida</span></summary>
+    <div class="av">
+      <div>
+        <label>Velocidade (batidas por minuto)</label><input id="bpm" type="number" min="50" max="220">
+        <label>Melodia (uma nota por colcheia)</label><textarea id="melodia"></textarea>
+        <div class="dica"><code>E5</code> é uma nota, <code>-</code> segura a anterior e <code>.</code> é silêncio. <code>#</code> é sustenido, como em <code>F#4</code>.</div>
+        <label>Acordes (um por compasso)</label><input id="acordes">
+        <div class="dica">Ex.: <code>Em C D B</code>. O <code>m</code> deixa o acorde menor.</div>
+        <label>Batida da parte <select id="parteBat" style="width:auto;display:inline-block;margin-left:8px"></select></label>
+        <div class="grade" id="grade"></div>
+        <label>Eco</label><input type="range" id="eco" min="0" max="1" step=".01">
+        <label>Peso (distorção)</label><input type="range" id="peso" min="0" max="1" step=".01">
+      </div>
+      <div>
+        <label>Partes da música (uma depois da outra)</label>
+        <div style="overflow-x:auto"><table><thead><tr id="cab"></tr></thead><tbody id="partes"></tbody></table></div>
+        <div style="margin-top:14px;display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+          <button class="botao botao-vazado mini" id="maisParte">+ Parte</button>
+          <button class="botao botao-cheio mini" id="recriar">Recriar com minhas mudanças</button>
+        </div>
+        <div class="dica" id="duracao"></div>
+      </div>
+    </div>
+  </details>
+</section>
+
+<section class="secao" id="formulas">
+  <p class="kicker">Por dentro</p><h2 class="titulo">As <em>fórmulas</em><small>Nenhum som foi gravado. Cada instrumento é uma conta que o seu navegador faz na hora.</small></h2>
+  <div class="formulas" id="listaFormulas"></div>
+</section>
+
+<footer class="rodape">
+  <span>Pulsar · Som é uma ferramenta da <a href="https://opulsar.com.br/">Pulsar</a>. As músicas que você cria são suas: use no seu jogo, vídeo ou podcast.</span>
+  <a class="hellys" href="https://hellys.dev.br/">feito pela hellys<span>.</span></a>
+</footer>
+
+<script>
+// ---------------- DADOS ----------------
+// =====================================================================
+const SR=44100, COR={lima:"#e4ff3a",choque:"#ff2d8a",raio:"#2de2ff",branco:"#f1f0fa"};
+const INST=[
+ {id:"bumbo",nome:"Bumbo",vol:.9,cor:COR.choque},{id:"caixa",nome:"Caixa",vol:.55,cor:COR.choque},{id:"chimbal",nome:"Chimbal",vol:.32,cor:COR.choque},
+ {id:"baixo",nome:"Baixo",vol:.55,cor:COR.raio},{id:"guitarra",nome:"Guitarra",vol:.42,cor:COR.lima},{id:"supersaw",nome:"Supersaw",vol:.4,cor:COR.lima},
+ {id:"caixinha",nome:"Caixinha",vol:.55,cor:COR.raio},{id:"coro",nome:"Coro",vol:.42,cor:COR.raio},{id:"subida",nome:"Subida",vol:.42,cor:COR.branco},{id:"impacto",nome:"Impacto",vol:.7,cor:COR.branco}];
+const BAT=["bumbo","caixa","chimbal"];
+const B4="x...x...x...x...",SN="....x.......x...",HH="..x...x...x...x.",H8="x.x.x.x.x.x.x.x.";
+const ESTILOS={
+ hardstyle:{nome:"Hardstyle",d:"bumbo esmagado e serra gritando",bpm:155,c:COR.lima,dens:.55,oit:5,clima:"epico",bat:{bumbo:B4,caixa:SN,chimbal:HH},
+  forma:[["Começo",.14,"supersaw chimbal"],["Subida",.08,"supersaw subida caixa"],["Drop",.3,"impacto bumbo caixa chimbal baixo supersaw"],["Respiro",.12,"supersaw coro"],["Subida",.07,"subida caixa supersaw"],["Drop final",.29,"impacto bumbo caixa chimbal baixo supersaw coro"]]},
+ rock:{nome:"Rock",d:"guitarra rasgando e bateria seca",bpm:140,c:COR.choque,dens:.5,oit:4,clima:"tenso",bat:{bumbo:"x.....x.x.......",caixa:SN,chimbal:H8},
+  forma:[["Riff",.18,"guitarra chimbal"],["Virada",.06,"guitarra subida caixa"],["Pancadaria",.32,"impacto bumbo caixa chimbal baixo guitarra"],["Ponte",.14,"baixo coro chimbal"],["Final",.3,"impacto bumbo caixa chimbal baixo guitarra supersaw"]]},
+ chefe:{nome:"Chefe Épico",d:"coro, peso e tambor de guerra",bpm:150,c:COR.choque,dens:.45,oit:4,clima:"tenso",bat:{bumbo:"x..x..x.x..x..x.",caixa:"....x.......x.x.",chimbal:H8},
+  forma:[["Ameaça",.16,"coro baixo impacto"],["Ela vem",.1,"coro baixo subida bumbo"],["Batalha",.32,"impacto bumbo caixa chimbal baixo guitarra coro"],["Segunda fase",.42,"impacto bumbo caixa chimbal baixo guitarra supersaw coro"]]},
+ ninar:{nome:"Canção de Ninar",d:"caixinha de música e vozes",bpm:84,c:COR.raio,dens:.3,oit:5,clima:"calmo",bat:{bumbo:"",caixa:"",chimbal:""},
+  forma:[["Ninar",.4,"caixinha"],["Com vozes",.4,"caixinha coro"],["Dormiu",.2,"caixinha"]]},
+ exploracao:{nome:"Exploração",d:"caminhar por um mundo novo",bpm:96,c:COR.raio,dens:.4,oit:5,clima:"calmo",bat:{bumbo:"x.........x.....",caixa:"........x.......",chimbal:HH},
+  forma:[["Começo",.22,"caixinha coro"],["Caminhada",.5,"caixinha coro baixo chimbal bumbo"],["Fim",.28,"caixinha coro"]]},
+ synthwave:{nome:"Synthwave",d:"neon, anos 80, estrada à noite",bpm:104,c:COR.choque,dens:.45,oit:5,clima:"feliz",bat:{bumbo:B4,caixa:SN,chimbal:H8},
+  forma:[["Neon",.2,"supersaw baixo"],["Estrada",.4,"bumbo caixa chimbal baixo supersaw"],["Céu",.15,"supersaw coro"],["Estrada final",.25,"bumbo caixa chimbal baixo supersaw coro"]]},
+ trap:{nome:"Trap",d:"808 grave e chimbal picado",bpm:140,c:COR.lima,dens:.35,oit:5,clima:"sombrio",kick:1.1,bat:{bumbo:"x......x..x.....",caixa:"........x.......",chimbal:"x.x.x.xxx.x.x.xx"},
+  forma:[["Intro",.2,"caixinha coro"],["Batida",.4,"bumbo caixa chimbal caixinha"],["Ponte",.15,"coro chimbal"],["Batida final",.25,"impacto bumbo caixa chimbal caixinha coro"]]},
+ terror:{nome:"Terror",d:"escuro, lento, algo te seguindo",bpm:70,c:COR.branco,dens:.2,oit:4,clima:"sombrio",bat:{bumbo:"x...............",caixa:"",chimbal:""},
+  forma:[["Silêncio",.3,"coro"],["Passos",.35,"coro bumbo baixo"],["Susto",.1,"impacto subida coro"],["Fuga",.25,"coro baixo bumbo caixinha"]]}
+};
+const CLIMAS={
+ feliz:{nome:"Feliz",c:COR.lima,esc:[0,2,4,5,7,9,11],progs:[[0,4,5,3],[0,5,3,4],[3,4,0,0]]},
+ calmo:{nome:"Calmo",c:COR.raio,esc:[0,2,4,5,7,9,11],mel:[0,2,4,7,9],progs:[[0,5,3,4],[0,3,0,4],[5,3,0,4]]},
+ epico:{nome:"Épico",c:COR.choque,esc:[0,2,3,5,7,8,10],progs:[[0,5,2,6],[0,5,3,6],[0,3,6,2]]},
+ tenso:{nome:"Tenso",c:COR.choque,esc:[0,2,3,5,7,8,11],progs:[[0,5,3,4],[0,3,4,0],[0,5,1,4]]},
+ sombrio:{nome:"Sombrio",c:COR.branco,esc:[0,1,3,5,7,8,10],progs:[[0,1,0,6],[0,5,1,0],[0,3,1,0]]}
+};
+const NOMES=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const EQ={ // o que aparece no laboratório: a fórmula de verdade e o que ela faz, em português simples
+ bumbo:["f(t) = 48 + 272·e^(−t/0,04)","y = tanh(k · sin(2π∫f dt))","um tom que despenca e é esmagado"],
+ caixa:["y = ruído·e^(−t/0,05)","  + tri(2π·260·t)","chiado que estala e some"],
+ chimbal:["y = ruído[>7500 Hz]","  · e^(−t/0,012)","só o brilho do chiado, num piscar"],
+ baixo:["y = serra(f) + sin(πf·t)","filtro 1800 → 160 Hz","a onda serrilhada que vai fechando"],
+ guitarra:["y = tanh(k · Σ serra(f·n))","n ∈ {1; 1,5; 2}","três ondas esmagadas até rasgar"],
+ supersaw:["y = Σ serra(f · 2^(11i/1200))","i = −3 … 3","sete ondas quase iguais brigando"],
+ caixinha:["y = Σ aₙ·sin(2π f·mₙ·t)·e^(−t/τₙ)","m = 1; 2,76; 5,4; 8,93","harmônicos tortos de sino pequeno"],
+ coro:["y = serra(f + vibrato 5,2 Hz)","∗ formantes 350·640·2400 Hz","a boca dizendo \"uuu\""],
+ subida:["y = ruído ∗ banda(300·30^(t/T))","volume = e^(t/T)","o chiado que sobe antes da virada"],
+ impacto:["f(t) = 28 + 132·e^(−t/0,3)","+ ruído fechando","a explosão que abre a parte"]
+};
+let ESCOLHA={estilo:"hardstyle",mix:null,clima:"epico",energia:.6,dur:60,fora:new Set(),semente:1};
+let E=null,buffer=null,eventos=[],partesT=[];
+
+// ---------------- COMPOSITOR ----------------
+// =====================================================================
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function compoe(){
+ const r=rng(ESCOLHA.semente*7919+13),pega=a=>a[Math.floor(r()*a.length)];
+ const A=ESTILOS[ESCOLHA.estilo],Bm=ESCOLHA.mix&&ESTILOS[ESCOLHA.mix],cl=CLIMAS[ESCOLHA.clima],en=ESCOLHA.energia;
+ const bpm=Math.round((Bm?(A.bpm+Bm.bpm)/2:A.bpm)*(.92+.16*en));
+ const raiz=pega([4,9,2,0,7,6,11]);const esc=cl.esc,mel=cl.mel||esc;
+ const nome=(semi,oit)=>{const n=raiz+semi;return NOMES[((n%12)+12)%12]+(oit+Math.floor(n/12))};
+ // acordes: graus da escala viram tríades; terça de 3 semitons = menor
+ const prog=pega(cl.progs);const acordes=prog.map(g=>{const s=esc[g],t=(esc[(g+2)%7]+(g+2>=7?12:0))-s;return nome(s,0).replace(/-?\d+$/,"")+(t==3?"m":"")});
+ // melodia: um motivo de 2 compassos, repetido com variação, e uma resposta
+ const dens=(A.dens*(.7+.6*en)),oit=A.oit;
+ function frase(sem,grau0){const t=[];let g=grau0;const rr=rng(sem);for(let k=0;k<16;k++){const toca=k%8==0||rr()<dens*(k%2?0.7:1.2);
+  if(toca){g+=[-2,-1,-1,0,1,1,2,3][Math.floor(rr()*8)];g=Math.max(-2,Math.min(mel.length+3,g));const oc=Math.floor(g/mel.length),dg=((g%mel.length)+mel.length)%mel.length;t.push(nome(mel[dg]+12*oc,oit))}
+  else t.push(t.length&&t[t.length-1]!="."&&rr()<.65?"-":".")}return t}
+ const a=frase(ESCOLHA.semente*31+1,2),b=frase(ESCOLHA.semente*31+2,4),a2=a.slice(0,12).concat(frase(ESCOLHA.semente*31+3,1).slice(12));a2[15]=nome(0,oit+1);a2[14]="-";
+ const melodia=[...a,...a2,...b,...a2].join(" ");
+ // partes: a forma do estilo (e da mistura), em compassos
+ const total=Math.max(8,Math.round(ESCOLHA.dur*bpm/240));let forma=[];
+ const de=(s,f,peso)=>f.map(([n,p,i])=>({nome:n,peso:p*peso,inst:i.split(" "),bat:s.bat,kick:s.kick||.42,dono:s}));
+ if(Bm){forma=[...de(A,A.forma.slice(0,2),1.1),...de(Bm,Bm.forma.filter(p=>/Subida|Virada|vem|Susto/.test(p[0])).slice(0,1).concat(Bm.forma.filter(p=>p[1]>=.25).slice(0,1)),1)];
+  const juntos=[...new Set([...A.forma[A.forma.length-1][2].split(" "),...Bm.forma[Bm.forma.length-1][2].split(" ")])];
+  forma.push({nome:A.nome+" + "+Bm.nome,peso:.35,inst:juntos,bat:Bm.bat.bumbo?Bm.bat:A.bat,kick:Bm.kick||.42,dono:Bm});forma.push(...de(A,[A.forma[0]],.6).map(p=>({...p,nome:"Volta "+p.nome.toLowerCase()})))}
+ else forma=de(A,A.forma,1);
+ const soma=forma.reduce((s,p)=>s+p.peso,0);
+ const partes=forma.map(p=>{let n=Math.max(1,Math.round(p.peso/soma*total));if(n>2&&n%2)n++;return{nome:p.nome,bars:n,inst:p.inst.filter(i=>!ESCOLHA.fora.has(i)),bat:{...p.bat},kick:p.kick,cor:p.dono.c}});
+ const vol={};INST.forEach(i=>vol[i.id]=i.vol);
+ E={bpm,melodia,acordes:acordes.join(" "),partes,vol,eco:A==ESTILOS.ninar||A==ESTILOS.terror?.7:.35+.15*(1-en),peso:.25+.75*en*(A==ESTILOS.ninar?.2:1),mestre:.85,
+  titulo:A.nome+(Bm?" + "+Bm.nome:""),tom:NOMES[raiz]+" "+cl.nome.toLowerCase()};
+ avancadoPinta()}
+
+// ---------------- MOTOR DE SOM ----------------
+// =====================================================================
+const NT={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+function hz(n){const m=n.match(/^([A-G])([#b]?)(-?\d)$/i);if(!m)return null;let s=NT[m[1].toUpperCase()]+(m[2]=="#"?1:m[2]=="b"?-1:0);return 440*Math.pow(2,(s+12*(+m[3]+1)-69)/12)}
+function acorde(a,oit){const m=a.match(/^([A-G])([#b]?)(m?)/i);if(!m)return null;return{raiz:hz(m[1]+m[2]+oit),menor:!!m[3]}}
+function curva(k){const n=2048,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/n*2-1;c[i]=Math.tanh(x*k)/Math.tanh(k)}return c}
+function ruido(ctx){const b=ctx.createBuffer(1,SR*2,SR),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
+function env(ctx,t,pico,a,d,dest){const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pico,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d);g.connect(dest);return g}
+const toca={
+ bumbo(c,t,o,f,d){d=d||.42;const os=c.createOscillator();os.frequency.setValueAtTime(320,t);os.frequency.exponentialRampToValueAtTime(48,t+.11);os.frequency.exponentialRampToValueAtTime(d>.8?36:40,t+d);
+  const ws=c.createWaveShaper();ws.curve=curva(2+18*E.peso*(d>.8?.4:1));const g=env(c,t,1,.002,d,o.bus);os.connect(ws);ws.connect(g);os.start(t);os.stop(t+d+.1);
+  const cl=c.createBufferSource();cl.buffer=o.ruido;const hp=c.createBiquadFilter();hp.type="highpass";hp.frequency.value=3000;cl.connect(hp);hp.connect(env(c,t,.5,.001,.02,o.bus));cl.start(t);cl.stop(t+.05)},
+ caixa(c,t,o){const n=c.createBufferSource();n.buffer=o.ruido;const bp=c.createBiquadFilter();bp.type="bandpass";bp.frequency.value=2600;bp.Q.value=.6;n.connect(bp);bp.connect(env(c,t,.9,.001,.22,o.bus));n.start(t,Math.random());n.stop(t+.3);
+  const os=c.createOscillator();os.type="triangle";os.frequency.setValueAtTime(260,t);os.frequency.exponentialRampToValueAtTime(170,t+.08);os.connect(env(c,t,.6,.001,.12,o.bus));os.start(t);os.stop(t+.2)},
+ chimbal(c,t,o){const n=c.createBufferSource();n.buffer=o.ruido;const hp=c.createBiquadFilter();hp.type="highpass";hp.frequency.value=7500;n.connect(hp);hp.connect(env(c,t,.6,.001,.05,o.bus));n.start(t,Math.random());n.stop(t+.08)},
+ baixo(c,t,o,f,d){const os=c.createOscillator();os.type="sawtooth";os.frequency.value=f;const lp=c.createBiquadFilter();lp.type="lowpass";lp.Q.value=6;lp.frequency.setValueAtTime(1800,t);lp.frequency.exponentialRampToValueAtTime(160,t+d*.8);
+  const sub=c.createOscillator();sub.frequency.value=f/2;os.connect(lp);const g=env(c,t,.7,.004,d,o.bus);lp.connect(g);sub.connect(g);os.start(t);sub.start(t);os.stop(t+d+.05);sub.stop(t+d+.05)},
+ guitarra(c,t,o,f,d){const ws=c.createWaveShaper();ws.curve=curva(30+40*E.peso);const lp=c.createBiquadFilter();lp.type="lowpass";lp.frequency.value=3200;const g=env(c,t,.5,.005,d,o.bus);ws.connect(lp);lp.connect(g);
+  for(const [m,dt] of [[1,0],[1.4983,4],[2,-3]]){const os=c.createOscillator();os.type="sawtooth";os.frequency.value=f*m;os.detune.value=dt;os.connect(ws);os.start(t);os.stop(t+d+.05)}},
+ supersaw(c,t,o,f,d){const lp=c.createBiquadFilter();lp.type="lowpass";lp.frequency.setValueAtTime(7000,t);lp.frequency.exponentialRampToValueAtTime(2200,t+d);const g=env(c,t,.22,.01,d+.15,o.bus);lp.connect(g);
+  for(let v=0;v<7;v++){const os=c.createOscillator();os.type="sawtooth";os.frequency.value=f;os.detune.value=(v-3)*11;os.connect(lp);os.start(t);os.stop(t+d+.2)}},
+ caixinha(c,t,o,f){for(const [m,a,dc] of [[1,.5,1.6],[2.76,.18,.7],[5.4,.08,.35],[8.93,.04,.2]]){const os=c.createOscillator();os.frequency.value=f*m;os.connect(env(c,t,a,.002,dc,o.bus));os.start(t);os.stop(t+dc+.05)}},
+ coro(c,t,o,f,d){const os=c.createOscillator();os.type="sawtooth";os.frequency.value=f;const vib=c.createOscillator();vib.frequency.value=5.2;const vg=c.createGain();vg.gain.value=f*.012;vib.connect(vg);vg.connect(os.frequency);
+  const g=env(c,t,.35,.12,d+.3,o.bus);for(const [fr,q,a] of [[350,8,1],[640,9,.5],[2400,10,.12]]){const bp=c.createBiquadFilter();bp.type="bandpass";bp.frequency.value=fr;bp.Q.value=q;const ga=c.createGain();ga.gain.value=a*3;os.connect(bp);bp.connect(ga);ga.connect(g)}
+  os.start(t);vib.start(t);os.stop(t+d+.4);vib.stop(t+d+.4)},
+ subida(c,t,o,f,d){const n=c.createBufferSource();n.buffer=o.ruido;n.loop=true;const bp=c.createBiquadFilter();bp.type="bandpass";bp.Q.value=4;bp.frequency.setValueAtTime(300,t);bp.frequency.exponentialRampToValueAtTime(9000,t+d);
+  const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.9,t+d);g.gain.setValueAtTime(0,t+d);n.connect(bp);bp.connect(g);g.connect(o.bus);n.start(t);n.stop(t+d)},
+ impacto(c,t,o){const os=c.createOscillator();os.frequency.setValueAtTime(160,t);os.frequency.exponentialRampToValueAtTime(28,t+1.2);const ws=c.createWaveShaper();ws.curve=curva(6);os.connect(ws);ws.connect(env(c,t,1,.002,2,o.bus));os.start(t);os.stop(t+2.2);
+  const n=c.createBufferSource();n.buffer=o.ruido;const lp=c.createBiquadFilter();lp.type="lowpass";lp.frequency.setValueAtTime(8000,t);lp.frequency.exponentialRampToValueAtTime(200,t+1.5);n.connect(lp);lp.connect(env(c,t,.8,.001,1.6,o.bus));n.start(t);n.stop(t+1.8)}
+};
+const ENVIO={bumbo:.05,caixa:.25,chimbal:.1,baixo:0,guitarra:.15,supersaw:.35,caixinha:.7,coro:.8,subida:.4,impacto:.5};
+
+async function render(progresso){
+ const B=60/E.bpm,BAR=4*B,S=B/4;const bars=E.partes.reduce((a,p)=>a+p.bars,0);const dura=bars*BAR+3,len=Math.ceil(dura*SR);
+ const c=new OfflineAudioContext(2,len,SR);const mestre=c.createGain();mestre.gain.value=E.mestre;
+ const comp=c.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=6;comp.attack.value=.003;comp.release.value=.2;comp.connect(mestre);mestre.connect(c.destination);
+ const conv=c.createConvolver();const ir=c.createBuffer(2,SR*2.6,SR);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3.2)}conv.buffer=ir;
+ const molhado=c.createGain();molhado.gain.value=E.eco*1.2;conv.connect(molhado);molhado.connect(comp);
+ const nz=ruido(c);const bus={};
+ for(const i of INST){const g=c.createGain();g.gain.value=E.vol[i.id];const s=c.createGain();s.gain.value=ENVIO[i.id];s.connect(conv);
+  const p=c.createStereoPanner();p.pan.value={guitarra:-.35,supersaw:.3,caixinha:.15,coro:-.15}[i.id]||0;g.connect(p);p.connect(comp);p.connect(s);bus[i.id]={bus:g,ruido:nz}}
+ eventos=[];partesT=[];const ev=(t,i,f)=>eventos.push({t,i,f});
+ const mel=E.melodia.trim().split(/\s+/),acs=E.acordes.trim().split(/\s+/);
+ const notas=[];mel.forEach((x,i)=>{if(x=="-"){if(notas.length&&notas[notas.length-1].fim==i)notas[notas.length-1].fim++}else if(x!="."){const f=hz(x);if(f)notas.push({i,fim:i+1,f})}});
+ const ciclo=Math.max(1,mel.length);let bar=0,mi=0;
+ for(const p of E.partes){const tem=id=>p.inst.includes(id);partesT.push({t:bar*BAR,fim:(bar+p.bars)*BAR,nome:p.nome,cor:p.cor||COR.lima,forte:tem("bumbo")&&tem("impacto")});
+  if(tem("impacto")){toca.impacto(c,bar*BAR,bus.impacto);ev(bar*BAR,"impacto",28)}
+  if(tem("subida")){toca.subida(c,bar*BAR,bus.subida,0,p.bars*BAR);for(let k=0;k<p.bars*4;k++)ev(bar*BAR+k*B,"subida",300*Math.pow(30,k/(p.bars*4)))}
+  for(let b=0;b<p.bars;b++){const t0=(bar+b)*BAR;const ac=acorde(acs[(bar+b)%acs.length]||"E",2);
+   for(const d of BAT)if(tem(d)&&p.bat[d])for(let k=0;k<16;k++)if(p.bat[d][k]=="x"){toca[d](c,t0+k*S,bus[d],0,p.kick);ev(t0+k*S,d,d=="bumbo"?48:0)}
+   if(ac&&tem("baixo"))for(let k=0;k<8;k++){const f=ac.raiz*(k%4==3?1.4983:1);toca.baixo(c,t0+k*2*S,bus.baixo,f,S*1.7);ev(t0+k*2*S,"baixo",f)}
+   if(ac&&tem("guitarra"))for(let k=0;k<8;k++){if(k==3||k==7)continue;toca.guitarra(c,t0+k*2*S,bus.guitarra,ac.raiz*2,S*(k==2||k==6?1.5:3.6));ev(t0+k*2*S,"guitarra",ac.raiz*2)}}
+  const col=p.bars*8;for(let k=0;k<col;k++){const pos=(mi+k)%ciclo;for(const n of notas)if(n.i==pos){const t=bar*BAR+k*2*S,d=(n.fim-n.i)*2*S;
+   if(tem("supersaw")){toca.supersaw(c,t,bus.supersaw,n.f,d);ev(t,"supersaw",n.f)}if(tem("caixinha")){toca.caixinha(c,t,bus.caixinha,n.f,d);ev(t,"caixinha",n.f)}if(tem("coro")){toca.coro(c,t,bus.coro,n.f/2,d);ev(t,"coro",n.f/2)}}}
+  mi=(mi+col)%ciclo;bar+=p.bars}
+ eventos.sort((a,b)=>a.t-b.t);
+ for(let s=1;s<dura;s+=1.5)c.suspend(s).then(()=>{progresso(s/dura);c.resume()});
+ const out=await c.startRendering();
+ let pk=0;for(let ch=0;ch<2;ch++){const d=out.getChannelData(ch);for(let i=0;i<d.length;i+=2)pk=Math.max(pk,Math.abs(d[i]))}
+ const k=pk>0?.95/pk:1;for(let ch=0;ch<2;ch++){const d=out.getChannelData(ch);for(let i=0;i<d.length;i++)d[i]*=k}
+ return out}
+
+
+// ---------------- INTERFACE ----------------
+const $=id=>document.getElementById(id);
+function pilulas(el,lista,ativo,clique){el.innerHTML="";for(const [id,nome,c] of lista){const d=document.createElement("button");d.type="button";d.className="pilula"+(ativo(id)?" sel":"");d.style.setProperty("--cor",c||COR.lima);d.innerHTML=`<span class="ponto"></span>${nome}`;d.onclick=()=>clique(id);el.appendChild(d)}}
+function pinta(){
+ const g=$("estilos");g.innerHTML="";Object.entries(ESTILOS).forEach(([id,s],n)=>{const d=document.createElement("button");d.type="button";d.className="card"+(ESCOLHA.estilo==id?" sel":"")+(ESCOLHA.mix==id?" mix":"");d.style.setProperty("--cor",s.c);
+  d.innerHTML=`<span class="marca-sel">${ESCOLHA.estilo==id?"✓":ESCOLHA.mix==id?"+":""}</span><div class="card-num">#${String(n+1).padStart(2,"0")} · ${s.bpm} bpm</div><div class="card-titulo">${s.nome}</div><p class="card-gancho">${s.d}</p>`;
+  d.onclick=()=>{ESCOLHA.estilo=id;if(ESCOLHA.mix==id)ESCOLHA.mix=null;ESCOLHA.clima=s.clima;pinta()};g.appendChild(d)});
+ pilulas($("mistura"),[[null,"Não misturar","#f6f4ff"],...Object.entries(ESTILOS).filter(([id])=>id!=ESCOLHA.estilo).map(([id,s])=>[id,"+ "+s.nome,s.c])],id=>ESCOLHA.mix==id,id=>{ESCOLHA.mix=id;pinta()});
+ pilulas($("clima"),Object.entries(CLIMAS).map(([id,c])=>[id,c.nome,c.c]),id=>ESCOLHA.clima==id,id=>{ESCOLHA.clima=id;pinta()});
+ const ins=$("instrumentos");ins.innerHTML="";for(const i of INST){const d=document.createElement("button");d.type="button";const fora=ESCOLHA.fora.has(i.id);d.className="pilula"+(fora?" fora":" sel");d.style.setProperty("--cor",i.cor);d.innerHTML=`<span class="ponto"></span>${i.nome}`;
+  d.onclick=()=>{fora?ESCOLHA.fora.delete(i.id):ESCOLHA.fora.add(i.id);pinta()};ins.appendChild(d)}
+ $("vEnergia").textContent=ESCOLHA.energia<.33?"leve":ESCOLHA.energia<.7?"média":"no talo";$("vDur").textContent=ESCOLHA.dur+" s";
+ const s=ESTILOS[ESCOLHA.estilo],m=ESCOLHA.mix&&ESTILOS[ESCOLHA.mix];
+ $("receita").innerHTML=`Sua receita: <mark>${s.nome}</mark>${m?` que vira <mark>${m.nome}</mark>`:""}, clima <b>${CLIMAS[ESCOLHA.clima].nome.toLowerCase()}</b>, energia <b>${$("vEnergia").textContent}</b>, uns <b>${ESCOLHA.dur} s</b>.`}
+$("energia").oninput=e=>{ESCOLHA.energia=+e.target.value;pinta()};$("dur").oninput=e=>{ESCOLHA.dur=+e.target.value;pinta()};
+$("listaFormulas").innerHTML=INST.map(i=>`<div class="formula" style="--cor:${i.cor}"><b>${i.nome}</b><code>${EQ[i.id][0]}<br>${EQ[i.id][1]}</code><p>${EQ[i.id][2]}</p></div>`).join("");
+pinta();
+
+// ---------------- O PULSO: tudo bate a cada 1,3373 s, como o PSR B1919+21 ----------------
+const PERIODO=1337.3;
+setInterval(()=>{document.querySelectorAll(".palavra span").forEach(s=>{s.classList.remove("bate");void s.offsetWidth;s.classList.add("bate")})},PERIODO);
+
+// linhas de pulso (o registro de 1967), usadas no topo, na abertura e no laboratório
+function linhaPulso(amp,meio){const P=96,pts=new Float32Array(P+1);let r=0;meio=meio??(.5+(Math.random()-.5)*.03);const larg=.022+Math.random()*.014;
+ for(let i=0;i<=P;i++){const x=i/P,d=(x-meio)/larg;r=r*.55+(Math.random()-.5)*.09;pts[i]=amp*Math.exp(-d*d)+r*(.25+.75*Math.exp(-(((x-meio)/.22)**2)))}return pts}
+function desenhaRegistro(ctx,linhas,x0,larg,topo,base,cor,ultimaCor,alfa=1){const n=linhas.length;if(!n)return;const passo=(base-topo)/Math.max(1,n-1),alto=passo*5;
+ const dg=ctx.createLinearGradient(x0,0,x0+larg,0);dg.addColorStop(0,cor+"00");dg.addColorStop(.14,cor);dg.addColorStop(.86,cor);dg.addColorStop(1,cor+"00");ctx.lineJoin="round";
+ linhas.forEach((pts,k)=>{const y=topo+k*passo,P=pts.length-1;ctx.beginPath();for(let i=0;i<=P;i++){const px=x0+i/P*larg,py=y-pts[i]*alto;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}
+  ctx.lineTo(x0+larg,y+passo);ctx.lineTo(x0,y+passo);ctx.closePath();ctx.fillStyle="#08070d";ctx.fill();
+  ctx.beginPath();for(let i=0;i<=P;i++){const px=x0+i/P*larg,py=y-pts[i]*alto;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}
+  const ult=k==n-1&&ultimaCor;ctx.strokeStyle=ult?ultimaCor:dg;ctx.lineWidth=ult?2.4:1.6;ctx.globalAlpha=alfa*(.35+.65*(k+1)/n);ctx.stroke();ctx.globalAlpha=1})}
+
+// céu do topo
+(function(){const c=$("ceu"),x=c.getContext("2d");let L=0,A=0;const linhas=Array.from({length:22},()=>linhaPulso(.3+Math.random()*.7));let ult=0;
+ function medir(){const d=Math.min(2,devicePixelRatio||1);L=c.clientWidth;A=c.clientHeight;c.width=L*d;c.height=A*d;x.setTransform(d,0,0,d,0,0)}addEventListener("resize",medir);medir();
+ function q(t){if(t-ult>PERIODO){ult=t;linhas.shift();linhas.push(linhaPulso(.3+Math.random()*.7))}x.clearRect(0,0,L,A);const larg=Math.min(L*.5,620);desenhaRegistro(x,linhas,L-larg-L*.04,larg,A*.22,A*.82,"#e4ff3a","#ff2d8a");requestAnimationFrame(q)}requestAnimationFrame(q)})();
+
+// abertura: o registro é gravado linha por linha, a estrela acende e SOM entra letra por letra
+(function(){const raiz=document.documentElement,cx=document.querySelector(".abertura");if(!raiz.classList.contains("com-abertura"))return;cx.hidden=false;
+ const c=cx.querySelector("canvas"),x=c.getContext("2d");let L,A;const N=innerWidth<720?18:26,linhas=Array.from({length:N},()=>linhaPulso(.35+Math.random()*.65));
+ function medir(){const d=Math.min(2,devicePixelRatio||1);L=innerWidth;A=innerHeight;c.width=L*d;c.height=A*d;x.setTransform(d,0,0,d,0,0)}medir();addEventListener("resize",medir);
+ const PASSO=2.1/N,EST=.3+N*PASSO,PAL=EST+.3,SAI=PAL+1.05;let t0=performance.now(),palavra=false,saiu=false,fim=false;
+ function sair(){if(saiu)return;saiu=true;cx.classList.add("saindo");setTimeout(()=>{fim=true;cx.hidden=true;try{sessionStorage.setItem("pulsar-som:abertura","vista")}catch(e){}},550)}
+ cx.onclick=sair;addEventListener("keydown",sair,{once:true});
+ function q(agora){if(fim)return;const s=(agora-t0)/1000;x.fillStyle="#08070d";x.fillRect(0,0,L,A);const larg=L*(L>=720?.56:.88),x0=(L-larg)/2;
+  const feitas=Math.max(0,Math.min(N,(s-.3)/PASSO));desenhaRegistro(x,linhas.slice(0,Math.ceil(feitas)),x0,larg,A*.3,A*.3+(A*.28)*(Math.ceil(feitas)-1)/(N-1),"#e4ff3a",feitas<N?"#ff2d8a":null);
+  if(s>EST){const e=s-EST,cx2=L/2,cy=A*.2,ac=Math.min(1,e*4),ang=Math.PI*.62+(e%1.3373)/1.3373*Math.PI*2;x.save();x.globalCompositeOperation="lighter";const comp=Math.hypot(L,A)*.75;
+   for(let b=0;b<2;b++){const a=ang+b*Math.PI,g=x.createRadialGradient(cx2,cy,0,cx2,cy,comp);g.addColorStop(0,`rgba(228,255,58,${.34*ac})`);g.addColorStop(.3,`rgba(228,255,58,${.08*ac})`);g.addColorStop(1,"rgba(228,255,58,0)");x.fillStyle=g;x.beginPath();x.moveTo(cx2,cy);x.arc(cx2,cy,comp,a-.07,a+.07);x.closePath();x.fill()}
+   const br=Math.exp(-e*3),h=x.createRadialGradient(cx2,cy,0,cx2,cy,160+br*260);h.addColorStop(0,`rgba(228,255,58,${.5+br*.4})`);h.addColorStop(.3,`rgba(255,45,138,${.15+br*.2})`);h.addColorStop(1,"rgba(255,45,138,0)");x.fillStyle=h;x.fillRect(cx2-500,cy-500,1000,1000);x.restore();
+   x.strokeStyle=`rgba(228,255,58,${Math.max(0,1-e*1.5)*.7})`;x.lineWidth=2;x.beginPath();x.arc(cx2,cy,8+e*600,0,7);x.stroke();x.fillStyle="#fbffe2";x.beginPath();x.arc(cx2,cy,(8+br*10)*ac,0,7);x.fill()}
+  if(!palavra&&s>=PAL){palavra=true;cx.classList.add("palavra-entra")}if(s>=SAI)sair();requestAnimationFrame(q)}requestAnimationFrame(q)})();
+
+// ---------------- LABORATÓRIO ----------------
+const tela=$("tela"),g=tela.getContext("2d");let W=0,H=0;
+function medir(){const d=Math.min(2,devicePixelRatio||1);W=tela.clientWidth;H=tela.clientHeight;tela.width=W*d;tela.height=H*d;g.setTransform(d,0,0,d,0,0)}addEventListener("resize",medir);medir();
+const saw=x=>2*(x-Math.floor(x+.5)),ruidoFixo=Array.from({length:400},(_,i)=>Math.sin(i*12.9898)*43758.5453%1);
+function curvaDe(id,f,n){const y=[];f=f||110;for(let k=0;k<n;k++){const u=k/(n-1);let t,v=0;
+ switch(id){case"bumbo":{t=u*.25;const ph=2*Math.PI*(48*t+272*.04*(1-Math.exp(-t/.04)));v=Math.tanh(4*Math.sin(ph))*Math.exp(-t*4);break}
+  case"impacto":{t=u*1.2;const ph=2*Math.PI*(28*t+132*.3*(1-Math.exp(-t/.3)));v=Math.tanh(2*Math.sin(ph))*Math.exp(-t*1.5);break}
+  case"caixa":t=u*.12;v=ruidoFixo[k%400]*Math.exp(-t/.05)*.8+saw(260*t)*.5*Math.exp(-t/.06);break;
+  case"chimbal":t=u*.04;v=ruidoFixo[(k*7)%400]*1.6*Math.exp(-t/.012);break;
+  case"subida":v=ruidoFixo[(k*3)%400]*1.4*Math.pow(u,1.5)*Math.sin(u*Math.PI*30*u);break;
+  case"baixo":t=u*3;for(let h=1;h<7;h++)v+=Math.sin(2*Math.PI*h*t)/h*(h==1?1:.6);v=v*.7+.4*Math.sin(Math.PI*t);break;
+  case"guitarra":t=u*3;v=Math.tanh(3*(saw(t)+saw(1.5*t)+saw(2*t))/3);break;
+  case"supersaw":t=u*5;for(let i=-3;i<=3;i++)v+=saw(t*Math.pow(2,11*i/1200)+i*.13);v/=3.2;break;
+  case"caixinha":t=u*5;v=.6*Math.sin(2*Math.PI*t)+.25*Math.sin(2*Math.PI*2.76*t)+.12*Math.sin(2*Math.PI*5.4*t)+.06*Math.sin(2*Math.PI*8.93*t);break;
+  case"coro":t=u*3;for(let h=1;h<16;h++){const fh=h*Math.max(80,f);const a=Math.exp(-(((fh-350)/160)**2))+.5*Math.exp(-(((fh-640)/200)**2))+.12*Math.exp(-(((fh-2400)/400)**2));v+=a*Math.sin(2*Math.PI*h*t)}v*=1.1;break}
+ y.push(Math.max(-1.1,Math.min(1.1,v)))}return y}
+const CURVAS={};INST.forEach(i=>CURVAS[i.id]=curvaDe(i.id,110,200));
+const est={tocando:false,t:0,ultimo:{},dest:null,dT:0,dMus:-9,parte:-1,pT:0,cacos:[],gerando:false,prog:0,an:null,linhas:Array.from({length:26},()=>linhaPulso(.2+Math.random()*.5)),proxLinha:0,batida:0};
+INST.forEach(i=>est.ultimo[i.id]={t:-9,f:0});
+function linhaDoSom(){ // a linha nova é o espectro do instante, espelhado no meio como um pulso
+ const a=est.an,n=a.frequencyBinCount,bf=new Uint8Array(n);a.getByteFrequencyData(bf);const P=96,pts=new Float32Array(P+1);let r=0;
+ for(let i=0;i<=P;i++){const x=Math.abs(i/P-.5)*2,idx=Math.floor(Math.pow(x,1.6)*n*.45),v=bf[idx]/255;r=r*.5+(Math.random()-.5)*.06;pts[i]=Math.pow(v,1.6)*(1.15-x*.55)+r}return pts}
+function quadro(agora){const T=agora/1000;g.clearRect(0,0,W,H);g.fillStyle="#08070d";g.fillRect(0,0,W,H);
+ let cor="#e4ff3a",nome="",kP=1;
+ if(est.tocando){const p=partesT.findIndex(p=>est.t>=p.t&&est.t<p.fim);if(p!=est.parte){est.parte=p;est.pT=T;if(p>=0&&partesT[p].forte)explode(partesT[p].cor)}if(p>=0){cor=partesT[p].cor;nome=partesT[p].nome.toUpperCase()}kP=Math.min(1,(T-est.pT)/.5)
+  const passo=60/E.bpm/2;if(est.t>=est.proxLinha){est.proxLinha=est.t+passo;est.linhas.shift();est.linhas.push(linhaDoSom())}}
+ else if(est.gerando){nome="CALCULANDO";cor="#ff2d8a";if(T-est.batida>.12){est.batida=T;est.linhas.shift();est.linhas.push(linhaPulso(.2+Math.random()*.8))}}
+ else if(T-est.batida>1.3373){est.batida=T;est.linhas.shift();est.linhas.push(linhaPulso(.25+Math.random()*.6))}
+ // estrela e feixes, na cor da parte
+ const sx=W/2,sy=H*.14,ang=Math.PI*.62+((T%1.3373)/1.3373)*Math.PI*2,bum=Math.max(0,1-(est.t-est.ultimo.bumbo.t)/.2)*(est.tocando?1:0);
+ g.save();g.globalCompositeOperation="lighter";const comp=Math.hypot(W,H)*.8;for(let b=0;b<2;b++){const a=ang+b*Math.PI,gr=g.createRadialGradient(sx,sy,0,sx,sy,comp);gr.addColorStop(0,cor+"55");gr.addColorStop(.3,cor+"14");gr.addColorStop(1,cor+"00");g.fillStyle=gr;g.beginPath();g.moveTo(sx,sy);g.arc(sx,sy,comp,a-.07,a+.07);g.closePath();g.fill()}
+ const h=g.createRadialGradient(sx,sy,0,sx,sy,120+bum*120);h.addColorStop(0,cor+"99");h.addColorStop(.35,"#ff2d8a33");h.addColorStop(1,"#ff2d8a00");g.fillStyle=h;g.fillRect(sx-300,sy-300,600,600);g.restore();
+ if(est.tocando&&kP<1){g.strokeStyle=cor;g.globalAlpha=1-kP;g.lineWidth=3;g.beginPath();g.arc(sx,sy,8+kP*W*.8,0,7);g.stroke();g.globalAlpha=1}
+ g.fillStyle="#fbffe2";g.beginPath();g.arc(sx,sy,6+bum*6,0,7);g.fill();
+ // o registro: as linhas da música sobem como no gráfico do primeiro pulsar
+ const larg=Math.min(W*.86,980);desenhaRegistro(g,est.linhas,(W-larg)/2,larg,H*.24,H*(W<760?.52:.62),cor,est.tocando||est.gerando?"#ff2d8a":null);
+ // nome gigante da parte, com a sombra rosa da Pulsar
+ if(nome){g.save();const tam=Math.min(58,W/(nome.length*.72+1.5)),esc=1+(1-kP)*.35;const lin2=Math.ceil(INST.length/(W<760?5:10)),y02=H-lin2*Math.min(96,(H*.27)/lin2)-10;g.translate(W/2,y02-tam*.62);g.scale(esc,esc);g.rotate(-.035);g.textAlign="center";g.textBaseline="middle";g.font=`900 ${tam}px Unbounded, "Arial Black", sans-serif`;
+  g.globalAlpha=.5+.3*kP;g.fillStyle="#ff2d8a";g.fillText(nome,tam*.045,tam*.045);g.fillStyle=cor;g.globalCompositeOperation="source-over";g.fillText(nome,0,0);g.restore();g.globalAlpha=1}
+ // a equação que está soando
+ const d=est.dest;if(d&&est.tocando){const k=Math.min(1,(T-est.dT)/.35),ins=INST.find(i=>i.id==d.i),eq=EQ[d.i],bx=18,by=16,bw=Math.min(W-36,W<760?W-36:560),bh=W<760?92:104;
+  g.fillStyle="rgba(19,17,29,.92)";g.strokeStyle=ins.cor;g.lineWidth=2;g.beginPath();g.roundRect(bx+5,by+5,bw,bh,18);g.fillStyle=ins.cor;g.fill();g.beginPath();g.roundRect(bx,by,bw,bh,18);g.fillStyle="#13111d";g.fill();g.stroke();
+  g.font='700 11px "JetBrains Mono", Consolas, monospace';g.fillStyle=ins.cor;g.fillText(("CALCULANDO AGORA · "+ins.nome+(d.f?` · ${d.f.toFixed(1)} Hz`:"")).toUpperCase(),bx+18,by+26);
+  g.font=`700 ${W<760?14:19}px "JetBrains Mono", Consolas, monospace`;g.fillStyle="#f6f4ff";g.fillText(eq[0].slice(0,Math.ceil(eq[0].length*Math.min(1,k*1.7))),bx+18,by+54);
+  g.font='500 12.5px "JetBrains Mono", Consolas, monospace';g.fillStyle="#aaa4c6";g.fillText(eq[1]+"   → "+eq[2],bx+18,by+78);
+  if(W>=760){const cw=Math.min(300,W-bw-70),ch=bh,cx=W-cw-18,cy=by;if(cw>140){const cv=curvaDe(d.i,d.f,150);g.beginPath();g.roundRect(cx,cy,cw,ch,18);g.fillStyle="#13111d";g.fill();g.strokeStyle="#2c2842";g.stroke();
+   g.strokeStyle=ins.cor;g.lineWidth=2.2;g.shadowColor=ins.cor;g.shadowBlur=14;g.beginPath();const m=Math.floor(cv.length*k);for(let i=0;i<m;i++){const xx=cx+12+i/(cv.length-1)*(cw-24),yy=cy+ch/2-cv[i]*ch*.38;i?g.lineTo(xx,yy):g.moveTo(xx,yy)}g.stroke();g.shadowBlur=0;
+   if(m>0){g.fillStyle="#fbffe2";g.beginPath();g.arc(cx+12+(m-1)/(cv.length-1)*(cw-24),cy+ch/2-cv[m-1]*ch*.38,4,0,7);g.fill()}}}}
+ // um cartão por instrumento, que acende com sombra deslocada quando a fórmula dele toca
+ const cols=W<760?5:10,lin=Math.ceil(INST.length/cols),tw=(W-24)/cols,th=Math.min(96,(H*.27)/lin),y0=H-lin*th-10;
+ INST.forEach((ins,i)=>{const x=12+(i%cols)*tw,y=y0+Math.floor(i/cols)*th,u=est.ultimo[ins.id],br=est.tocando?Math.max(0,1-(est.t-u.t)/.25):0,usado=E&&E.partes.some(p=>p.inst.includes(ins.id));
+  const dx=br*-3;g.save();g.translate(x+4+dx,y+4+dx);g.globalAlpha=usado?1:.28;
+  if(br>0){g.fillStyle=ins.cor;g.beginPath();g.roundRect(5,5,tw-10,th-10,16);g.fill()}
+  g.fillStyle=br>.5?"#1c1929":"#13111d";g.strokeStyle=br>0?ins.cor:"#2c2842";g.lineWidth=2;g.beginPath();g.roundRect(0,0,tw-10,th-10,16);g.fill();g.stroke();
+  g.font='700 9.5px "JetBrains Mono", Consolas, monospace';g.fillStyle=ins.cor;g.fillText(ins.nome.toUpperCase(),11,17);
+  const cv=CURVAS[ins.id],hh=th-42;g.strokeStyle=br>0?"#f6f4ff":ins.cor+"aa";g.lineWidth=1.4;g.beginPath();for(let k=0;k<cv.length;k+=2){const xx=9+k/(cv.length-1)*(tw-28),yy=24+hh/2-cv[k]*hh*.42;k?g.lineTo(xx,yy):g.moveTo(xx,yy)}g.stroke();
+  g.font='500 9px "JetBrains Mono", Consolas, monospace';g.fillStyle="#aaa4c6";g.fillText(u.f&&est.tocando?u.f.toFixed(0)+" Hz":(usado?"":"desligado"),11,th-16);g.restore()});g.globalAlpha=1;
+ // estilhaços
+ for(const c of est.cacos){c.x+=c.vx;c.y+=c.vy;c.vy+=.25;c.a+=c.va;c.v-=.016;g.save();g.translate(c.x,c.y);g.rotate(c.a);g.globalAlpha=Math.max(0,Math.min(1,c.v));g.fillStyle=c.cor;g.beginPath();g.moveTo(0,-c.s);g.lineTo(c.s*.8,c.s);g.lineTo(-c.s*.7,c.s*.6);g.fill();g.restore()}
+ est.cacos=est.cacos.filter(c=>c.v>0);g.globalAlpha=1;
+ if(!est.tocando){g.textAlign="center";g.font='700 13px "JetBrains Mono", Consolas, monospace';
+  if(est.gerando){g.fillStyle="#f6f4ff";g.fillText(`TRANSFORMANDO EQUAÇÕES EM ONDA · ${Math.round(est.prog*100)}%`,W/2,H*.72);const f=Object.values(EQ)[Math.floor(T*5)%10];g.fillStyle="#ff2d8a";g.fillText(f[0],W/2,H*.72+24)}
+  else{g.fillStyle=buffer?"#e4ff3a":"#aaa4c6";g.fillText(buffer?`${E.titulo.toUpperCase()} · ${E.tom.toUpperCase()} · ${E.bpm} BPM · ${eventos.length} EQUAÇÕES · APERTE TOCAR`:"O LABORATÓRIO ACENDE QUANDO A MÚSICA TOCAR",W/2,H*.72)}g.textAlign="left"}
+ requestAnimationFrame(quadro)}
+function explode(cor){for(let i=0;i<36;i++){const a=Math.random()*7;est.cacos.push({x:W/2,y:H*.45,vx:Math.cos(a)*(4+Math.random()*9),vy:Math.sin(a)*(4+Math.random()*9)-3,a:0,va:(Math.random()-.5)*.4,s:4+Math.random()*10,v:1.2+Math.random(),cor:[cor,"#ff2d8a","#2de2ff","#f6f4ff"][i%4]})}}
+requestAnimationFrame(quadro);
+
+// ---------------- TOCAR, CRIAR, SALVAR ----------------
+let ac=null,fonte=null,inicio=0,cursor=0;
+function para(){if(fonte){fonte.onended=null;try{fonte.stop()}catch(e){}fonte=null}est.tocando=false;est.parte=-1;$("tocar").textContent="▶ Tocar"}
+function segue(){if(!est.tocando)return;est.t=ac.currentTime-inicio;
+ while(cursor<eventos.length&&eventos[cursor].t<=est.t){const e=eventos[cursor++];est.ultimo[e.i]={t:e.t,f:e.f};
+  const forte=["impacto","supersaw","guitarra","coro","caixinha"].includes(e.i);if(!est.dest||est.t-est.dMus>.5||forte&&est.dest.i!=e.i&&est.t-est.dMus>.22){est.dest=e;est.dT=performance.now()/1000;est.dMus=est.t}
+  if(e.i=="impacto")explode(COR.lima)}
+ $("barra").firstChild.style.width=(est.t/buffer.duration*100)+"%";requestAnimationFrame(segue)}
+async function gera(){para();["criarBtn","dado","recriar","dadoTopo"].forEach(i=>$(i).disabled=true);est.gerando=true;est.prog=0;$("status").textContent="calculando...";const t0=performance.now();
+ $("laboratorio").scrollIntoView({behavior:"smooth"});
+ try{buffer=await render(p=>{est.prog=p;$("barra").firstChild.style.width=(p*100)+"%"});
+  $("status").textContent=`${E.titulo} · ${E.tom} · ${Math.round(buffer.duration)} s · pronta em ${((performance.now()-t0)/1000).toFixed(1)} s`;["tocar","baixar","outra"].forEach(i=>$(i).disabled=false);est.gerando=false;$("barra").firstChild.style.width="0";toque()}
+ catch(e){$("status").textContent="deu erro: "+e.message;est.gerando=false}["criarBtn","dado","recriar","dadoTopo"].forEach(i=>$(i).disabled=false)}
+function toque(){if(fonte)return para();ac=ac||new AudioContext();const an=ac.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=.6;fonte=ac.createBufferSource();fonte.buffer=buffer;fonte.connect(an);an.connect(ac.destination);est.an=an;
+ inicio=ac.currentTime+.05;fonte.start(inicio);cursor=0;est.proxLinha=0;INST.forEach(i=>est.ultimo[i.id]={t:-9,f:0});est.dest=null;est.tocando=true;fonte.onended=para;$("tocar").textContent="■ Parar";segue()}
+function surpresa(){const ks=Object.keys(ESTILOS),r=Math.random;ESCOLHA.estilo=ks[Math.floor(r()*ks.length)];ESCOLHA.mix=r()<.55?ks.filter(k=>k!=ESCOLHA.estilo)[Math.floor(r()*(ks.length-1))]:null;
+ ESCOLHA.clima=Object.keys(CLIMAS)[Math.floor(r()*5)];ESCOLHA.energia=Math.round((.3+r()*.7)*100)/100;$("energia").value=ESCOLHA.energia;ESCOLHA.semente=Math.floor(r()*1e6);pinta();compoe();gera()}
+$("criarBtn").onclick=()=>{compoe();gera()};$("outra").onclick=()=>{ESCOLHA.semente++;compoe();gera()};$("dado").onclick=surpresa;$("dadoTopo").onclick=surpresa;$("tocar").onclick=toque;
+$("baixar").onclick=()=>{const n=buffer.length,b=new ArrayBuffer(44+n*4),v=new DataView(b);const s=(o,t)=>[...t].forEach((ch,i)=>v.setUint8(o+i,ch.charCodeAt(0)));
+ s(0,"RIFF");v.setUint32(4,36+n*4,true);s(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,SR,true);v.setUint32(28,SR*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);s(36,"data");v.setUint32(40,n*4,true);
+ const L=buffer.getChannelData(0),R=buffer.getChannelData(1);for(let i=0;i<n;i++){v.setInt16(44+i*4,Math.max(-1,Math.min(1,L[i]))*32767,true);v.setInt16(46+i*4,Math.max(-1,Math.min(1,R[i]))*32767,true)}
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([b],{type:"audio/wav"}));a.download="pulsar-som-"+E.titulo.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g,"-")+"-"+ESCOLHA.semente+".wav";a.click()};
+
+// ---------------- MODO AVANÇADO ----------------
+// =====================================================================
+function avancadoPinta(){if(!E)return;$("bpm").value=E.bpm;$("melodia").value=E.melodia;$("acordes").value=E.acordes;$("eco").value=E.eco;$("peso").value=E.peso;
+ $("cab").innerHTML="<th class='h'>Parte</th><th class='h'>Comp.</th>"+INST.map(i=>`<th>${i.nome}</th>`).join("")+"<th></th>";
+ const t=$("partes");t.innerHTML="";E.partes.forEach((p,ix)=>{const tr=document.createElement("tr");
+  tr.innerHTML=`<td><input type="text" value="${p.nome}"></td><td><input type="number" min="1" max="64" value="${p.bars}"></td>`+INST.map(i=>`<td><input type="checkbox" data-i="${i.id}" ${p.inst.includes(i.id)?"checked":""}></td>`).join("")+`<td><button class="botao fantasma" style="padding:2px 8px;font-size:11px">×</button></td>`;
+  tr.querySelector("input[type=text]").oninput=e=>p.nome=e.target.value;tr.querySelector("input[type=number]").oninput=e=>{p.bars=Math.max(1,+e.target.value||1);dur()};
+  tr.querySelectorAll("input[type=checkbox]").forEach(c=>c.onchange=()=>{p.inst=p.inst.filter(x=>x!=c.dataset.i);if(c.checked)p.inst.push(c.dataset.i)});
+  tr.querySelector("button").onclick=()=>{E.partes.splice(ix,1);avancadoPinta()};t.appendChild(tr)});
+ $("parteBat").innerHTML=E.partes.map((p,i)=>`<option value="${i}">${p.nome}</option>`).join("");grade();dur()}
+function grade(){const p=E.partes[+$("parteBat").value||0];const gd=$("grade");gd.innerHTML="";if(!p)return;for(const b of BAT){p.bat[b]=(p.bat[b]||"").padEnd(16,".");const n=document.createElement("div");n.className="nm";n.textContent=INST.find(i=>i.id==b).nome;gd.appendChild(n);
+ for(let k=0;k<16;k++){const c=document.createElement("div");c.className="q"+(p.bat[b][k]=="x"?" on":"");c.onclick=()=>{const a=p.bat[b].split("");a[k]=a[k]=="x"?".":"x";p.bat[b]=a.join("");c.classList.toggle("on")};gd.appendChild(c)}}}
+function dur(){const c=E.partes.reduce((a,p)=>a+p.bars,0),s=c*4*60/E.bpm;$("duracao").textContent=`${c} compassos · ${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,"0")} de música`}
+$("parteBat").onchange=grade;
+$("bpm").oninput=e=>{E.bpm=Math.max(50,+e.target.value||120);dur()};$("melodia").oninput=e=>E.melodia=e.target.value;$("acordes").oninput=e=>E.acordes=e.target.value;
+$("eco").oninput=e=>E.eco=+e.target.value;$("peso").oninput=e=>E.peso=+e.target.value;
+$("maisParte").onclick=()=>{if(!E)compoe();E.partes.push({nome:"Nova parte",bars:4,inst:["caixinha"],bat:{bumbo:B4,caixa:SN,chimbal:HH},kick:.42,cor:COR.raio});avancadoPinta()};
+$("recriar").onclick=()=>{if(!E)compoe();gera()};
+compoe();
+</script>
+</body>
+</html>
