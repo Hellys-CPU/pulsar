@@ -408,8 +408,10 @@ async function render(progresso){
    if(tem("supersaw")){toca.supersaw(c,t,bus.supersaw,n.f,d);ev(t,"supersaw",n.f)}if(tem("caixinha")){toca.caixinha(c,t,bus.caixinha,n.f,d);ev(t,"caixinha",n.f)}if(tem("coro")){toca.coro(c,t,bus.coro,n.f/2,d);ev(t,"coro",n.f/2)}}}
   mi=(mi+col)%ciclo;bar+=p.bars}
  eventos.sort((a,b)=>a.t-b.t);
- for(let s=1;s<dura;s+=1.5)c.suspend(s).then(()=>{progresso(s/dura);c.resume()});
- const out=await c.startRendering();
+ let falso=null;
+ if(typeof c.suspend==="function"){for(let s=1;s<dura;s+=1.5)c.suspend(s).then(()=>{progresso(s/dura);c.resume()})}
+ else{const t0=performance.now(),est=Math.max(4000,dura*250);falso=setInterval(()=>progresso(Math.min(.95,(performance.now()-t0)/est)),200)} // navegador sem suspend: barra estimada
+ const out=await c.startRendering();if(falso)clearInterval(falso);progresso(1);
  let pk=0;for(let ch=0;ch<2;ch++){const d=out.getChannelData(ch);for(let i=0;i<d.length;i+=2)pk=Math.max(pk,Math.abs(d[i]))}
  const k=pk>0?.95/pk:1;for(let ch=0;ch<2;ch++){const d=out.getChannelData(ch);for(let i=0;i<d.length;i++)d[i]*=k}
  return out}
