@@ -133,7 +133,7 @@ table.fun td:first-child{font-family:var(--f-mono);color:var(--pulso);white-spac
 <section class="cabeca">
   <p class="kicker">Estúdio de fórmulas · você escreve, a matemática toca</p>
   <h1>Escreva a <em>equação</em>,<br>ouça a música</h1>
-  <p>Cada instrumento é <b>uma fórmula</b>: seno, cosseno, tangente, serra, ruído, ou uma onda que <b>você desenha</b>. Pinte as notas na grade, aperte tocar e veja o gráfico acontecer. Primeira vez? Leia <a href="#como" style="color:var(--pulso)">como funciona</a>, são 2 minutos.</p>
+  <p>Cada instrumento é <b>uma fórmula</b>: seno, cosseno, tangente, serra, ruído, ou uma onda que <b>você desenha</b>. Pinte as notas na grade, aperte tocar e veja o gráfico acontecer. <b>Pode mexer com a música tocando</b>: ela continua em laço e muda na hora. Primeira vez? Leia <a href="#como" style="color:var(--pulso)">como funciona</a>, são 2 minutos.</p>
 </section>
 
 <div class="barra">
@@ -338,28 +338,37 @@ function previa(f,l){try{const fn=compila(f.eq),fr=freqDe(f,l),dur=.5,n=Math.flo
 
 // ---------- calcular a música ----------
 let ac=null,buffer=null,eventos=[],fonte=null,inicio=0,sujoFlag=true;
-function sujo(){sujoFlag=true;$("baixar").disabled=!buffer}
+let volta=1,saida=null,calcAndando=false,refazer=false,espera=null;
+function sujo(){sujoFlag=true;$("baixar").disabled=!buffer;if(fonte){clearTimeout(espera);espera=setTimeout(aoVivo,300)}}
+// tocando ao vivo: recalcula e troca o som no mesmo ponto, com 60 ms de passagem
+async function aoVivo(){if(!fonte)return;if(calcAndando){refazer=true;return}calcAndando=true;$("status").textContent="atualizando ao vivo...";
+ try{const t0=performance.now(),nb=await calcula();sujoFlag=false;buffer=nb;
+  if(fonte){const pos=posicao(),ag=ac.currentTime+.02,velho=fonte,gv=velho._g;const s=ac.createBufferSource();s.buffer=nb;s.loop=true;s.loopEnd=volta;const gn=ac.createGain();gn.gain.setValueAtTime(0,ag);gn.gain.linearRampToValueAtTime(1,ag+.06);s.connect(gn);gn.connect(ac.destination);s._g=gn;
+   s.start(ag,(pos+.02)%volta);gv.gain.setValueAtTime(1,ag);gv.gain.linearRampToValueAtTime(0,ag+.06);velho.stop(ag+.08);fonte=s;inicio=ag-((pos+.02)%volta)}
+  $("status").textContent=`ao vivo · ${eventos.length} notas recalculadas em ${((performance.now()-t0)/1000).toFixed(1)} s`}catch(e){$("status").textContent="deu erro: "+e.message}
+ calcAndando=false;if(refazer){refazer=false;aoVivo()}}
+function posicao(){return((ac.currentTime-inicio)%volta+volta)%volta}
 async function calcula(){const B=60/S.bpm,P=B/4,passos=16*S.comp,laco=passos*P,total=laco*S.voltas,maxCauda=Math.max(...S.faixas.map(f=>f.cauda))+.5,N=Math.ceil((total+maxCauda)*SR);
- const temSolo=S.faixas.some(f=>f.solo);eventos=[];const pistas=[];
+ const temSolo=S.faixas.some(f=>f.solo);const evs=[];const pistas=[];
  for(const [k,f] of S.faixas.entries()){if(f.mudo||(temSolo&&!f.solo)||!f.notas.length)continue;let fn;try{fn=compila(f.eq)}catch(e){continue}
   const dados=new Float32Array(N);
   for(let v=0;v<S.voltas;v++)for(const [p,l] of f.notas){const t0=v*laco+p*P,dur=f.len*P,fr=f.tipo=="bat"?55:freqDe(f,l),fim=dur+f.cauda,i0=Math.floor(t0*SR),n=Math.min(N-i0,Math.floor(fim*SR));
-   eventos.push({t:t0,fim:t0+fim,k,f:fr,dur});
+   evs.push({t:t0,fim:t0+fim,k,f:fr,dur});
    for(let i=0;i<n;i++){const t=i/SR;let y=fn(t,fr,t0+t,dur);if(!isFinite(y))y=0;y=y>1.5?1.5:y<-1.5?-1.5:y;
     const env=t>dur?Math.max(0,1-(t-dur)/(f.cauda+.001)):1,ponta=Math.min(1,i/40,(n-i)/80);dados[i0+i]+=y*env*ponta}
    }
   pistas.push({f,dados});await new Promise(r=>setTimeout(r,0));$("status").textContent=`calculando ${f.nome}...`}
- eventos.sort((a,b)=>a.t-b.t);
+ evs.sort((a,b)=>a.t-b.t);
  const c=new OfflineAudioContext(2,N,SR),comp=c.createDynamicsCompressor();comp.threshold.value=-12;comp.ratio.value=5;comp.connect(c.destination);
  const conv=c.createConvolver(),ir=c.createBuffer(2,SR*2.2,SR);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3)}conv.buffer=ir;const molhado=c.createGain();molhado.gain.value=.5;conv.connect(molhado);molhado.connect(comp);
  for(const {f,dados} of pistas){const b=c.createBuffer(1,N,SR);b.copyToChannel(dados,0);const s=c.createBufferSource();s.buffer=b;const g=c.createGain();g.gain.value=f.vol;const p=c.createStereoPanner();p.pan.value=f.pan;const e=c.createGain();e.gain.value=f.eco;
   s.connect(g);g.connect(p);p.connect(comp);p.connect(e);e.connect(conv);s.start()}
  const out=await c.startRendering();let pk=0;for(let ch=0;ch<2;ch++){const d=out.getChannelData(ch);for(let i=0;i<d.length;i+=2)pk=Math.max(pk,Math.abs(d[i]))}
- const k=pk>0?.95/pk:1;for(let ch=0;ch<2;ch++){const d=out.getChannelData(ch);for(let i=0;i<d.length;i++)d[i]*=k}return out}
+ const k=pk>0?.95/pk:1;for(let ch=0;ch<2;ch++){const d=out.getChannelData(ch);for(let i=0;i<d.length;i++)d[i]*=k}eventos=evs;volta=total;return out}
 function parar(){if(fonte){fonte.onended=null;try{fonte.stop()}catch(e){}fonte=null}$("tocar").textContent="▶ Tocar";document.querySelectorAll(".faixa.toca").forEach(x=>x.classList.remove("toca"));document.querySelectorAll(".cel.agora").forEach(x=>x.classList.remove("agora"))}
 $("tocar").onclick=async()=>{if(fonte)return parar();ac=ac||new AudioContext();if(sujoFlag||!buffer){$("tocar").disabled=true;$("status").textContent="calculando...";const t0=performance.now();
   try{buffer=await calcula();sujoFlag=false;$("status").textContent=`${eventos.length} notas calculadas em ${((performance.now()-t0)/1000).toFixed(1)} s · ${Math.round(buffer.duration)} s de música`}catch(e){$("status").textContent="deu erro: "+e.message;$("tocar").disabled=false;return}$("tocar").disabled=false;$("baixar").disabled=false}
- fonte=ac.createBufferSource();fonte.buffer=buffer;fonte.connect(ac.destination);inicio=ac.currentTime+.05;fonte.start(inicio);fonte.onended=parar;$("tocar").textContent="■ Parar"};
+ fonte=ac.createBufferSource();fonte.buffer=buffer;fonte.loop=true;fonte.loopEnd=volta;const g0=ac.createGain();fonte.connect(g0);g0.connect(ac.destination);fonte._g=g0;inicio=ac.currentTime+.05;fonte.start(inicio);$("tocar").textContent="■ Parar"};
 $("baixar").onclick=()=>{const n=buffer.length,b=new ArrayBuffer(44+n*4),v=new DataView(b),s=(o,t)=>[...t].forEach((ch,i)=>v.setUint8(o+i,ch.charCodeAt(0)));
  s(0,"RIFF");v.setUint32(4,36+n*4,true);s(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,SR,true);v.setUint32(28,SR*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);s(36,"data");v.setUint32(40,n*4,true);
  const L=buffer.getChannelData(0),R=buffer.getChannelData(1);for(let i=0;i<n;i++){v.setInt16(44+i*4,Math.max(-1,Math.min(1,L[i]))*32767,true);v.setInt16(46+i*4,Math.max(-1,Math.min(1,R[i]))*32767,true)}
@@ -380,7 +389,7 @@ function eixos(xmax,rotulo){const ox=56,oy=H/2,lx=W-ox-24,ly=H*.38;g.fillStyle="
 function curva(fn,fr,T,xmax,cor,{ox,oy,lx,ly},ate=1,brilho=0){g.strokeStyle=cor;g.lineWidth=2.2+brilho*1.2;g.shadowColor=cor;g.shadowBlur=6+brilho*14;g.beginPath();const pts=Math.min(1400,Math.floor(lx));let ult=null;
  for(let i=0;i<=pts*ate;i++){const t=i/pts*xmax;let y;try{y=fn(t,fr,T+t,.5)}catch(e){y=0}if(!isFinite(y))y=0;y=Math.max(-1.25,Math.min(1.25,y));const x=ox+i/pts*lx,yy=oy-y*ly;i?g.lineTo(x,yy):g.moveTo(x,yy);ult=[x,yy]}
  g.stroke();g.shadowBlur=0;return ult}
-function quadro(){if(!W)medir();const tocando=!!fonte&&buffer;const agora=tocando?ac.currentTime-inicio:0;
+function quadro(){if(!W)medir();const tocando=!!fonte&&buffer;const agora=tocando?Math.max(0,posicao()):0;
  if(tocando){const ativos=[];for(const e of eventos){if(e.t>agora)break;if(agora<e.fim)ativos.push(e)}
   const ult={};ativos.forEach(e=>ult[e.k]=e);const lista=Object.values(ult);
   const xmax=zoom=="onda"?3/Math.max(40,...lista.filter(e=>S.faixas[e.k].tipo=="tom").map(e=>e.f),40):Math.max(.25,...lista.map(e=>e.dur));
