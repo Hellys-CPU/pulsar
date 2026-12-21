@@ -217,6 +217,18 @@ table.fun td:first-child{font-family:var(--f-mono);color:var(--pulso);white-spac
     <tr><td>tanh(x)</td><td>esmaga a onda para ficar entre −1 e 1: é a distorção</td></tr>
     <tr><td>min max floor</td><td>menor, maior e arredondar para baixo (bom para som de 8 bits: <code>floor(8*sin(...))/8</code>)</td></tr>
     <tr><td>^ ou **</td><td>potência: <code>t^2</code></td></tr>
+    <tr><td>bpm, beat</td><td>a velocidade da música e em que batida ela está (beat = T·bpm/60)</td></tr>
+    <tr><td colspan="2" style="color:var(--choque);font-family:var(--f-display);font-weight:700;padding-top:16px">Funções de estúdio (as fórmulas com ★)</td></tr>
+    <tr><td>adsr(a, q, s)</td><td>envelope: sobe em <code>a</code> segundos, cai em <code>q</code> segundos até o nível <code>s</code> e segura. Ex.: <code>adsr(0.4, 0.5, 0.7)</code></td></tr>
+    <tr><td>lfo(hz)</td><td>uma onda lenta (−1 a 1) que muda com o tempo da música: para vibrato, wah, tremolo</td></tr>
+    <tr><td>harm(x, n, c)</td><td>soma <code>n</code> harmônicos de serra; quanto maior <code>c</code>, mais os agudos somem (é um filtro). Ponha <code>t</code> dentro de <code>c</code> para o filtro fechar</td></tr>
+    <tr><td>pwm(x, w)</td><td>quadrada com largura <code>w</code> (0 a 1)</td></tr>
+    <tr><td>dobra(y, k)</td><td>dobra a onda <code>k</code> vezes (wavefolder)</td></tr>
+    <tr><td>crush(y, bits)</td><td>reduz a resolução: 2 a 4 bits soa como videogame antigo</td></tr>
+    <tr><td>semi(n)</td><td>quanto multiplicar <code>f</code> para subir <code>n</code> semitons: <code>f*semi(7)</code> é a quinta, <code>f*semi(12)</code> a oitava</td></tr>
+    <tr><td>bomba(k)</td><td>o volume afunda em cada batida e volta (sidechain); <code>k</code> maior volta mais rápido</td></tr>
+    <tr><td>gate(n)</td><td>liga e desliga <code>n</code> vezes por batida</td></tr>
+    <tr><td>lerp(a, b, x)</td><td>vai de <code>a</code> até <code>b</code> conforme <code>x</code> vai de 0 a 1</td></tr>
   </table>
 </section>
 
@@ -250,9 +262,25 @@ const BIBLIO=[
  ["Palma","ruido() * exp(-30*(t % 0.012 + t)) * 0.8","três chiados quase juntos"],
  ["Explosão","tanh(2*sin(2*pi*(28*t + 40*(1 - exp(-t/0.3))))) * exp(-2*t) + ruido()*exp(-3*t)*0.4","pancada grave com poeira"],
  ["Laser","sin(2*pi*(2000*t - 4000*t*t)) * exp(-8*t)","a frequência cai rápido: piu"],
- ["Desenhada","onda(2*pi*f*t) * exp(-2*t)","toca a onda que você desenhou"]
+ ["Desenhada","onda(2*pi*f*t) * exp(-2*t)","toca a onda que você desenhou"],
+ ["★ Pad com ADSR","(saw(2*pi*f*t) + saw(2*pi*f*1.005*t) + sin(pi*f*t)) * 0.35 * adsr(0.4, 0.5, 0.7)","entra devagar, cai um pouco e segura: o envelope ADSR de todo sintetizador"],
+ ["★ Acid (filtro fechando)","harm(2*pi*f*t, 24, 0.02 + 6*t) * 1.2 * exp(-3*t)","24 harmônicos; os agudos somem rápido, como o filtro de um TB-303"],
+ ["★ Pluck (corda)","harm(2*pi*f*t, 20, 0.05 + 4*t) * exp(-2.5*t)","corda beliscada: brilhante no ataque, depois só o grave"],
+ ["★ 808","tanh(2*sin(2*pi*(f*t + 3*(1 - exp(-t/0.05))))) * exp(-1.2*t)","o grave longo do trap, afinado na nota da grade"],
+ ["★ Reese (baixo de drum'n'bass)","(saw(2*pi*f*t) + saw(2*pi*f*1.012*t + lfo(0.3))) * 0.45","duas serras desafinadas que giram uma em volta da outra"],
+ ["★ PWM","pwm(2*pi*f*t, 0.5 + 0.4*lfo(0.7)) * 0.4 * adsr(0.01, 0.3, 0.6)","quadrada com a largura mudando: som clássico de sintetizador analógico"],
+ ["★ Wavefolder","dobra(sin(2*pi*f*t), 1 + 3*exp(-3*t)) * exp(-1.5*t)","a onda dobra sobre si mesma: síntese West Coast"],
+ ["★ Bitcrusher","crush(sin(2*pi*f*t) + 0.5*saw(2*pi*2*f*t), 3) * 0.6 * exp(-2*t)","corta a resolução para 3 bits: som sujo de console antigo"],
+ ["★ Sidechain (bombando)","(saw(2*pi*f*t) + saw(2*pi*f*1.007*t)) * 0.4 * bomba(6)","o volume afunda em cada batida, como no EDM"],
+ ["★ Gate (picotado)","(saw(2*pi*f*t) + saw(2*pi*f*0.995*t)) * 0.4 * gate(4)","liga e desliga 4 vezes por batida: trance gate"],
+ ["★ Ring mod","sin(2*pi*f*t) * sin(2*pi*f*semi(6)*t) * exp(-2*t)","duas notas multiplicadas: som de robô e sino quebrado"],
+ ["★ FM elétrico (DX7)","sin(2*pi*f*t + (2 + 4*exp(-6*t))*sin(2*pi*f*t)) * exp(-1.2*t)","o piano elétrico dos anos 80, feito com modulação de frequência"],
+ ["★ Acorde (3 notas)","(sin(2*pi*f*t) + sin(2*pi*f*semi(3)*t) + sin(2*pi*f*semi(7)*t)) * 0.4 * adsr(0.05, 0.5, 0.5)","fundamental, terça menor e quinta numa fórmula só"],
+ ["★ Arpejo","sq(2*pi*f*semi(floor(beat*4 % 4)*4 % 12)*t) * 0.35 * exp(-3*t)","a nota sobe sozinha 4 vezes por batida"],
+ ["★ Sub drop","sin(2*pi*(90*t - 25*t*t)) * exp(-0.8*t)","o grave que cai antes do drop"],
+ ["★ Vento","ruido() * (0.4 + 0.3*lfo(0.2)) * adsr(0.8, 1, 0.8)","chiado que respira devagar"]
 ];
-const TECLAS=["sin(",'cos(',"tan(","saw(","sq(","tri(","onda(","ruido()","exp(","tanh(","2*pi*f*t","*","+","^","(",")"];
+const TECLAS=["pi","t","f","T","2*pi*f*t","+","-","*","/","^","(",")","sin(","cos(","tan(","saw(","sq(","tri(","onda(","ruido()","exp(","log(","sqrt(","abs(","tanh(","floor(","min(","max(","adsr(","lfo(","harm(","pwm(","dobra(","crush(","semi(","bomba(","gate("];
 const fx=(nome,cor,eq,tipo,vol,eco,pan,len,cauda,oit,notas)=>({nome,cor,eq,tipo,vol,eco,pan,len,cauda,oit,notas,mudo:false,solo:false});
 // notas: lista de [passo, linha]; linha = grau da escala a partir de baixo
 const EXEMPLOS={
@@ -287,12 +315,24 @@ $("compassos").onchange=e=>{S.comp=+e.target.value;rolo();sujo()};$("tom").oncha
 const saw=x=>{const c=x/(2*Math.PI);return 2*(c-Math.floor(c+.5))},sq=x=>Math.sin(x)>=0?1:-1,tri=x=>{const c=x/(2*Math.PI);return 1-4*Math.abs(c-Math.floor(c+.5))};
 const onda=x=>{let c=x/(2*Math.PI);c-=Math.floor(c);const p=c*256,i=Math.floor(p),fr=p-i;return desenho[i]*(1-fr)+desenho[(i+1)&255]*fr};
 const ruido=()=>Math.random()*2-1;
-const OK={sin:1,cos:1,tan:1,saw:1,sq:1,tri:1,onda:1,ruido:1,exp:1,log:1,sqrt:1,abs:1,tanh:1,min:1,max:1,floor:1,pow:1,sign:1,round:1,pi:1,t:1,f:1,T:1,d:1,e:1,atan:1,asin:1,acos:1,sinh:1,cosh:1,clamp:1};
+// funções de estúdio: leem o instante atual em AG (preenchido a cada amostra)
+const AG={t:0,T:0,d:.5};
+const PRO={adsr:(a,q,s)=>{const t=AG.t;a=Math.max(a,1e-4);return t<a?t/a:Math.max(s,1-(1-s)*(t-a)/Math.max(q,1e-4))},
+ lfo:hz=>Math.sin(2*Math.PI*hz*AG.T),
+ harm:(x,n,c)=>{let v=0;for(let k=1;k<=n;k++)v+=Math.sin(k*x)/k*Math.exp(-k*c);return v},
+ pwm:(x,w)=>{let c=x/(2*Math.PI);c-=Math.floor(c);return c<w?1:-1},
+ dobra:(y,k)=>Math.sin(y*k*Math.PI/2),
+ crush:(y,b)=>{const q=Math.pow(2,b);return Math.round(y*q)/q},
+ semi:n=>Math.pow(2,n/12),
+ bomba:k=>1-Math.exp(-k*((AG.T*S.bpm/60)%1)),
+ gate:div=>((AG.T*S.bpm/60*div)%1)<.5?1:0,
+ lerp:(a,b,x)=>a+(b-a)*x};
+const OK={sin:1,cos:1,tan:1,saw:1,sq:1,tri:1,onda:1,ruido:1,exp:1,log:1,sqrt:1,abs:1,tanh:1,min:1,max:1,floor:1,pow:1,sign:1,round:1,pi:1,t:1,f:1,T:1,d:1,e:1,atan:1,asin:1,acos:1,sinh:1,cosh:1,clamp:1,adsr:1,lfo:1,harm:1,pwm:1,dobra:1,crush:1,semi:1,bomba:1,gate:1,lerp:1,bpm:1,beat:1,ceil:1,cbrt:1,hypot:1};
 function compila(txt){
  let s=txt.replace(/·/g,"*").replace(/×/g,"*").replace(/π/g,"pi").replace(/,/g,",").replace(/\^/g,"**");
  if(/[^0-9a-zA-Z_ .+\-*/%(),<>=?:!\n\t]/.test(s))throw Error("tem um símbolo que eu não entendo: "+s.match(/[^0-9a-zA-Z_ .+\-*/%(),<>=?:!\n\t]/)[0]);
  for(const w of s.match(/[A-Za-z_]\w*/g)||[])if(!OK[w])throw Error(`não conheço "${w}". Veja a lista em Como funciona`);
- const fn=new Function("M",`const {sin,cos,tan,exp,log,sqrt,abs,tanh,min,max,floor,pow,sign,round,atan,asin,acos,sinh,cosh}=Math,pi=Math.PI,e=Math.E,{saw,sq,tri,onda,ruido}=M,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));return (t,f,T,d)=>(${s});`)({saw,sq,tri,onda,ruido});
+ const fn=new Function("M",`const {sin,cos,tan,exp,log,sqrt,abs,tanh,min,max,floor,ceil,cbrt,hypot,pow,sign,round,atan,asin,acos,sinh,cosh}=Math,pi=Math.PI,e=Math.E,{saw,sq,tri,onda,ruido,AG,S}=M,{adsr,lfo,harm,pwm,dobra,crush,semi,bomba,gate,lerp}=M.PRO,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));return (t,f,T,d)=>{AG.t=t;AG.T=T;AG.d=d;const bpm=S.bpm,beat=T*bpm/60;return (${s})};`)({saw,sq,tri,onda,ruido,AG,PRO,get S(){return S}});
  const v=fn(.01,220,0,.5);if(typeof v!=="number")throw Error("a fórmula precisa dar um número");return fn}
 function freqDe(fx,linha){const esc=MODOS[S.modo],n=esc.length,o=Math.floor(linha/n),g=linha%n,semi=S.tom+esc[g]+12*(o+fx.oit);return 440*Math.pow(2,(semi+12-69)/12)}
 function nomeNota(fx,linha){const esc=MODOS[S.modo],n=esc.length,semi=S.tom+esc[linha%n]+12*Math.floor(linha/n);return NOMES_PT[((semi%12)+12)%12]+(fx.oit+Math.floor(semi/12))}
