@@ -93,6 +93,10 @@ input[type=range]{accent-color:var(--pulso)}
 #pad{width:100%;height:120px;background:var(--noite);border:2px solid var(--linha);border-radius:14px;cursor:crosshair;touch-action:none}
 .dica{font-size:.86rem;color:var(--apagado);margin:6px 0 0}
 .dica code,.explica code{font-family:var(--f-mono);color:var(--pulso);font-size:.92em}
+.formas{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;max-height:300px;overflow-y:auto;padding-right:4px}
+.formas button{border:1.5px solid var(--linha);background:var(--noite);border-radius:10px;padding:4px 4px 5px;cursor:pointer;color:var(--texto);font:600 .66rem/1.15 var(--f-texto);display:flex;flex-direction:column;align-items:center;gap:2px}
+.formas button:hover{border-color:var(--pulso);color:var(--pulso)}
+.formas canvas{width:80px;height:26px}
 .biblio{display:flex;flex-wrap:wrap;gap:6px}
 .biblio button{border:1.5px solid var(--linha);background:var(--noite);border-radius:999px;padding:6px 11px;font:600 .74rem var(--f-texto);cursor:pointer;color:var(--texto)}
 .biblio button:hover{border-color:var(--pulso);color:var(--pulso)}
@@ -174,6 +178,8 @@ table.fun td:first-child{font-family:var(--f-mono);color:var(--pulso);white-spac
         <p class="dica" id="biblioDica">Clique numa para trocar a fórmula deste instrumento. Depois mude os números e escute a diferença.</p>
         <h3 style="margin-top:14px">Desenhe a sua onda</h3>
         <canvas id="pad" aria-label="Desenhe uma onda com o mouse"></canvas>
+        <p class="dica" style="margin:8px 0 6px"><b>Desenhos prontos</b> (clique para colocar no quadro, depois retoque com o mouse):</p>
+        <div class="formas" id="formas"></div>
         <p class="dica">Arraste o mouse (ou o dedo) para desenhar um ciclo de onda. Ela vira a função <code>onda(x)</code>; clique em <b>Usar o desenho</b> para tocar com ela.</p>
         <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="botao cheio mini" id="usarDesenho">Usar o desenho</button><button class="botao vazado mini" id="limparDesenho">Voltar ao seno</button></div>
       </div>
@@ -327,6 +333,31 @@ pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);ant=null;padPinta(e)};p
 $("usarDesenho").onclick=()=>{$("eq").value="onda(2*pi*f*t) * exp(-2*t)";$("eq").dispatchEvent(new Event("input"))};
 $("limparDesenho").onclick=()=>{desenho=desenho.map((_,i)=>Math.sin(i/256*2*Math.PI));padDesenha();sujo()};
 addEventListener("resize",padDesenha);
+// ---------- desenhos prontos: um ciclo de cada curva conhecida (u vai de 0 a 1) ----------
+const P2=Math.PI*2,S_=Math.sin,C_=Math.cos,A_=Math.abs,E_=Math.exp;
+const FORMAS=[
+ ["Seno",u=>S_(P2*u)],["Cosseno",u=>C_(P2*u)],["Tangente",u=>Math.tanh(Math.tan(Math.PI*u)/2)],["Cotangente",u=>Math.tanh(1/Math.tan(Math.PI*u+1e-6)/2)],
+ ["Secante",u=>Math.tanh(1/C_(P2*u)/3)],["Quadrada",u=>u<.5?1:-1],["Serra",u=>2*u-1],["Serra inversa",u=>1-2*u],["Triângulo",u=>1-4*A_(u-.5)],
+ ["Pulso estreito",u=>u<.12?1:-.15],["Seno retificado",u=>A_(S_(P2*u))*2-1.27],["Meia onda",u=>Math.max(0,S_(P2*u))],["Seno ao cubo",u=>S_(P2*u)**3],
+ ["Seno ao quadrado",u=>S_(P2*u)**2*Math.sign(S_(P2*u))],["Parábola",u=>1-8*(u-.5)**2*2],["Cúbica",u=>(2*u-1)**3],["Raiz",u=>Math.sign(u-.5)*Math.sqrt(A_(2*u-1))],
+ ["Exponencial",u=>E_(-5*u)*2-1],["Logaritmo",u=>Math.log(1+9*u)/Math.log(10)*2-1],["Gaussiana",u=>E_(-1*((u-.5)/.08)**2)],["Sinc",u=>{const x=(u-.5)*24;return x?S_(x)/x:1}],
+ ["Sigmoide",u=>Math.tanh(10*(u-.25))*(u<.75?1:-1)],["Semicírculo",u=>u<.5?Math.sqrt(Math.max(0,1-(4*u-1)**2)):-Math.sqrt(Math.max(0,1-(4*u-3)**2))],
+ ["Cicloide",u=>{let t=P2*u;return 1-C_(t)}],["Degraus 8 bits",u=>Math.round(4*S_(P2*u))/4],["Escada",u=>Math.floor(u*6)/2.5-1],
+ ["Fourier 3 termos",u=>S_(P2*u)+S_(3*P2*u)/3+S_(5*P2*u)/5],["Fourier serra",u=>{let v=0;for(let k=1;k<8;k++)v+=S_(k*P2*u)/k*(k%2?1:-1);return v}],
+ ["Chebyshev T5",u=>{const x=C_(P2*u);return 16*x**5-20*x**3+5*x}],["Bessel",u=>{const x=u*20;let v=0;for(let k=0;k<12;k++){let f=1;for(let j=2;j<=k;j++)f*=j;v+=((k%2?-1:1)*(x/2)**(2*k))/(f*f)}return Math.max(-1,Math.min(1,v))}],
+ ["Batimento",u=>S_(P2*u)*C_(P2*7*u)],["FM",u=>S_(P2*u+3*S_(P2*2*u))],["Harmônicos",u=>S_(P2*u)+.5*S_(2*P2*u)+.33*S_(3*P2*u)],["Oitavas",u=>S_(P2*u)+.6*S_(2*P2*u)+.4*S_(4*P2*u)],
+ ["Coração",u=>{const t=P2*u;return S_(t)**3}],["Eletrocardiograma",u=>E_(-1*((u-.3)/.02)**2)-.35*E_(-1*((u-.34)/.015)**2)+.25*E_(-1*((u-.6)/.06)**2)+.1*E_(-1*((u-.15)/.04)**2)],
+ ["Pulsar (1967)",u=>E_(-1*((u-.5)/.03)**2)+.1*S_(P2*9*u)*E_(-1*((u-.5)/.2)**2)],["Dente de tubarão",u=>E_(-6*u)*2-1],["Mola amortecida",u=>S_(P2*4*u)*E_(-4*u)],
+ ["Espiral",u=>S_(P2*u*(1+3*u))*(1-u*.5)],["Fractal (Weierstrass)",u=>{let v=0;for(let k=0;k<7;k++)v+=.5**k*C_(3**k*Math.PI*2*u);return v}],
+ ["Ruído suave",(()=>{const r=Array.from({length:9},(_,i)=>i==8?0:Math.sin(i*91.7)*.9);r[8]=r[0];return u=>{const p=u*8,i=Math.floor(p),f=p-i,s=f*f*(3-2*f);return r[i]*(1-s)+r[i+1]*s}})()],
+ ["Arco-íris",u=>S_(Math.PI*u)*S_(P2*3*u)],["Tanh suave",u=>Math.tanh(3*S_(P2*u))],["Valor absoluto",u=>A_(4*u-2)-1]
+];
+function poeForma(fn){let v=Array.from({length:256},(_,i)=>{const y=fn(i/256);return isFinite(y)?y:0});const m=v.reduce((a,b)=>a+b,0)/256;v=v.map(y=>y-m);const pk=Math.max(...v.map(Math.abs))||1;desenho=Float32Array.from(v.map(y=>y/pk))}
+$("formas").innerHTML="";FORMAS.forEach(([nome,fn])=>{const b=document.createElement("button");b.type="button";b.title=nome;const c=document.createElement("canvas");c.width=160;c.height=52;b.appendChild(c);b.append(nome);
+ const x=c.getContext("2d");let v=[];for(let i=0;i<80;i++){const y=fn(i/80);v.push(isFinite(y)?y:0)}const m=v.reduce((a,b)=>a+b,0)/80,pk=Math.max(...v.map(y=>Math.abs(y-m)))||1;
+ x.strokeStyle="#e4ff3a";x.lineWidth=3;x.beginPath();v.forEach((y,i)=>{const px=i/79*160,py=26-(y-m)/pk*21;i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
+ b.onclick=()=>{poeForma(fn);padDesenha();if(!/onda\(/.test(S.faixas[sel].eq)){$("eq").value="onda(2*pi*f*t) * exp(-2*t)";$("eq").dispatchEvent(new Event("input"))}else sujo();$("status").textContent="onda: "+nome};$("formas").appendChild(b)});
+
 
 // ---------- grade de notas ----------
 function rolo(){const f=S.faixas[sel],R=$("rolo"),passos=16*S.comp,lin=f.tipo=="bat"?1:MODOS[S.modo].length*2+1;R.style.gridTemplateColumns=`52px repeat(${passos},minmax(14px,1fr))`;R.style.setProperty("--cor",f.cor);R.innerHTML="";
