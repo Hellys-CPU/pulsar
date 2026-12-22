@@ -98,6 +98,12 @@ h1 em{font-style:normal;display:inline-block;color:var(--tinta);background:var(-
 .eqcaixa span{padding:10px 12px;font:700 1rem var(--f-mono);color:var(--cor,var(--pulso));border-right:2px solid var(--linha);display:grid;place-items:center}
 .eqcaixa textarea{flex:1;border:0;background:none;color:var(--texto);font:500 1rem/1.5 var(--f-mono);padding:10px 12px;resize:vertical;min-height:72px}
 .eqcaixa textarea:focus{outline:none}
+.eqbonita{font:italic 400 1.15rem/1.5 "Cambria Math","Latin Modern Math","STIX Two Math",Georgia,serif;color:var(--texto);padding:8px 14px 2px;min-height:1.6em;overflow-x:auto;white-space:nowrap}
+.eqbonita i,.faixa .eq i{color:var(--raio);font-style:italic}.eqbonita sup,.faixa .eq sup{font-size:.7em}
+.eqinfo{font:500 .76rem var(--f-mono);color:var(--apagado);padding:2px 14px 6px}.eqinfo b{color:var(--pulso)}.eqinfo.ruim{color:var(--choque)}
+.params{display:grid;gap:6px;margin:4px 0 8px}
+.param{display:grid;grid-template-columns:64px 1fr 74px;align-items:center;gap:10px;background:var(--noite);border:1.5px solid var(--linha);border-radius:12px;padding:6px 10px}
+.param b{font:italic 700 1rem Georgia,serif;color:var(--raio)}.param input[type=number]{background:none;border:1px solid var(--linha);border-radius:8px;color:var(--texto);font:600 .8rem var(--f-mono);padding:4px 6px;width:100%}
 .eqcaixa:focus-within{border-color:var(--raio)}
 .teclas{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .teclas button{border:1.5px solid var(--linha);background:var(--chumbo-2);border-radius:8px;padding:5px 9px;font:500 .76rem var(--f-mono);cursor:pointer;color:var(--texto)}
@@ -182,7 +188,8 @@ table.fun td:first-child{font-family:var(--f-mono);color:var(--pulso);white-spac
     <div class="editor" id="editor">
       <div>
         <h3>A fórmula de <span id="edNome"></span></h3>
-        <div class="eqcaixa" id="eqcaixa"><span>y =</span><textarea id="eq" spellcheck="false"></textarea></div>
+        <div class="eqcaixa" id="eqcaixa"><span>y =</span><textarea id="eq" spellcheck="false" placeholder="ex.: sin(2πft) e^{-3t}   ou   y1 = 56 - 26u/0.16"></textarea></div>
+        <div class="eqbonita" id="eqbonita"></div><div class="eqinfo" id="eqinfo"></div><div class="params" id="params"></div>
         <div class="teclas" id="teclas"></div>
         <div class="ajs">
           <label>Volume<input type="range" id="vol" min="0" max="1" step=".01"></label>
@@ -251,6 +258,20 @@ table.fun td:first-child{font-family:var(--f-mono);color:var(--pulso);white-spac
     <tr><td>gate(n)</td><td>liga e desliga <code>n</code> vezes por batida</td></tr>
     <tr><td>lerp(a, b, x)</td><td>vai de <code>a</code> até <code>b</code> conforme <code>x</code> vai de 0 a 1</td></tr>
   </table>
+  <h3 style="margin-top:22px">Escreva do seu jeito (como no Desmos)</h3>
+  <table class="fun">
+   <tr><td><code>2πft</code> · <code>4 sin(2πft)</code></td><td>pode multiplicar sem o <code>*</code>: número e letra juntos já multiplicam</td></tr>
+   <tr><td><code>y1 = ...</code></td><td>pode dar nome às linhas. Uma linha que outra usa vira variável; as que ninguém usa tocam juntas</td></tr>
+   <tr><td><code>a = 3</code> ↵ <code>sin(2πft) e^{-a t}</code></td><td>várias linhas: as de cima guardam números e contas</td></tr>
+   <tr><td><code>k</code>, <code>amp</code>, qualquer letra nova</td><td>vira um controle deslizante, como no Desmos</td></tr>
+   <tr><td><code>u</code> · <code>x</code> · <code>n</code></td><td><code>u</code> e <code>x</code> são o tempo da nota (igual a <code>t</code>); <code>n</code> é o número da nota (69 = Lá 440 Hz)</td></tr>
+   <tr><td><code>56 - 26u/0.16</code></td><td>se o resultado fica entre 12 e 140, é uma nota: toco essa altura. Bom para bumbo e caixa que descem ou sobem</td></tr>
+   <tr><td><code>a, b</code> (vírgula) · <code>(kick)</code></td><td>lista separada por vírgula = vozes juntas; palavra entre parênteses = comentário</td></tr>
+   <tr><td><code>π √ ² |x| e^{...}</code></td><td>símbolos de matemática e LaTeX colado do Desmos (<code>\frac{a}{b}</code>, <code>\sqrt{x}</code>, <code>\cdot</code>)</td></tr>
+   <tr><td><code>{t&lt;0.1: 1, 0}</code></td><td>condição: vale 1 até 0,1 s, depois 0. Também <code>{0&lt;t&lt;1: ...}</code></td></tr>
+   <tr><td><code>sin^2(x)</code> · <code>sin x</code></td><td>potência de função e função sem parênteses</td></tr>
+   <tr><td><code>sec csc cot arcsin arctan sgn mod frac sinc step ln log10 hz(n)</code></td><td>mais funções; <code>hz(n)</code> transforma número de nota em hertz</td></tr>
+  </table>
 </section>
 
 <footer class="rodape">
@@ -301,7 +322,7 @@ const BIBLIO=[
  ["★ Sub drop","sin(2*pi*(90*t - 25*t*t)) * exp(-0.8*t)","o grave que cai antes do drop"],
  ["★ Vento","ruido() * (0.4 + 0.3*lfo(0.2)) * adsr(0.8, 1, 0.8)","chiado que respira devagar"]
 ];
-const TECLAS=["pi","t","f","T","2*pi*f*t","+","-","*","/","^","(",")","sin(","cos(","tan(","saw(","sq(","tri(","onda(","ruido()","exp(","log(","sqrt(","abs(","tanh(","floor(","min(","max(","adsr(","lfo(","harm(","pwm(","dobra(","crush(","semi(","bomba(","gate("];
+const TECLAS=["π","t","f","T","u","n","2πft","√(","²","|","{",":","}","e^(","hz(","ln(","mod(","+","-","*","/","^","(",")","sin(","cos(","tan(","saw(","sq(","tri(","onda(","ruido()","exp(","log(","sqrt(","abs(","tanh(","floor(","min(","max(","adsr(","lfo(","harm(","pwm(","dobra(","crush(","semi(","bomba(","gate("];
 // notas: lista de [passo, linha]; linha = grau da escala a partir de baixo
 // atalhos para escrever os modelos: X = batida ("x" toca), M = "passo:grau", P = em quais partes da música entra
 const X=(s,c)=>{const o=[],L=16*c;for(let p=0;p<L;p++)if(s[p%s.length]=="x")o.push([p,0]);return o};
@@ -405,20 +426,110 @@ const PRO={adsr:(a,q,s)=>{const t=AG.t;a=Math.max(a,1e-4);return t<a?t/a:Math.ma
  gate:div=>((AG.T*S.bpm/60*div)%1)<.5?1:0,
  lerp:(a,b,x)=>a+(b-a)*x};
 const OK={sin:1,cos:1,tan:1,saw:1,sq:1,tri:1,onda:1,ruido:1,exp:1,log:1,sqrt:1,abs:1,tanh:1,min:1,max:1,floor:1,pow:1,sign:1,round:1,pi:1,t:1,f:1,T:1,d:1,e:1,atan:1,asin:1,acos:1,sinh:1,cosh:1,clamp:1,adsr:1,lfo:1,harm:1,pwm:1,dobra:1,crush:1,semi:1,bomba:1,gate:1,lerp:1,bpm:1,beat:1,ceil:1,cbrt:1,hypot:1};
-function compila(txt){
- let s=txt.replace(/·/g,"*").replace(/×/g,"*").replace(/π/g,"pi").replace(/,/g,",").replace(/\^/g,"**");
- if(/[^0-9a-zA-Z_ .+\-*/%(),<>=?:!\n\t]/.test(s))throw Error("tem um símbolo que eu não entendo: "+s.match(/[^0-9a-zA-Z_ .+\-*/%(),<>=?:!\n\t]/)[0]);
- for(const w of s.match(/[A-Za-z_]\w*/g)||[])if(!OK[w])throw Error(`não conheço "${w}". Veja a lista em Como funciona`);
- const fn=new Function("M",`const {sin,cos,tan,exp,log,sqrt,abs,tanh,min,max,floor,ceil,cbrt,hypot,pow,sign,round,atan,asin,acos,sinh,cosh}=Math,pi=Math.PI,e=Math.E,{saw,sq,tri,onda,ruido,AG,S}=M,{adsr,lfo,harm,pwm,dobra,crush,semi,bomba,gate,lerp}=M.PRO,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));return (t,f,T,d)=>{AG.t=t;AG.T=T;AG.d=d;const bpm=S.bpm,beat=T*bpm/60;return (${s})};`)({saw,sq,tri,onda,ruido,AG,PRO,get S(){return S}});
- const v=fn(.01,220,0,.5);if(typeof v!=="number")throw Error("a fórmula precisa dar um número");return fn}
+// ===== leitor de fórmulas no jeito do Desmos =====
+// aceita: y1 = ..., várias linhas (variáveis), multiplicação sem *, π √ ² |x| {condição: valor}, LaTeX colado do Desmos,
+// letras novas viram controles deslizantes, e resultado que parece nota (ex.: 56 - 26u/0.16) toca como altura
+const FUNCS=new Set("sin cos tan saw sq tri onda ruido exp log ln log10 log2 sqrt abs tanh min max floor ceil pow sign sgn round atan atan2 asin acos sinh cosh clamp adsr lfo harm pwm dobra crush semi bomba gate lerp cbrt hypot sec csc cot arcsin arccos arctan mod frac hz nota sinc step".split(" "));
+const VARS0=new Set("pi tau t f T d e u n x bpm beat".split(" "));
+const JSNOME={ln:"log",sgn:"sign",arcsin:"asin",arccos:"acos",arctan:"atan",nota:"hz"};
+Object.assign(PRO,{sec:x=>1/Math.cos(x),csc:x=>1/Math.sin(x),cot:x=>1/Math.tan(x),mod:(a,b)=>((a%b)+b)%b,frac:x=>x-Math.floor(x),
+ hz:m=>440*Math.pow(2,(m-69)/12),sinc:x=>x?Math.sin(x)/x:1,step:x=>x>=0?1:0,log10:Math.log10,log2:Math.log2});
+function chaves(s,i){if(s[i]!="{")return null;let p=0;for(let j=i;j<s.length;j++){if(s[j]=="{")p++;else if(s[j]=="}"&&--p==0)return [s.slice(i+1,j),j+1]}return null}
+function latex(s){ // \frac{a}{b}, \sqrt{x}, \left( ... colado do Desmos
+ for(let k=0;k<50&&/\\frac|\\sqrt/.test(s);k++){const m=s.match(/\\(frac|sqrt)(\[[^\]]*\])?/);const i=m.index+m[0].length;
+  if(m[1]=="frac"){const a=chaves(s,i),b=a&&chaves(s,a[1]);if(!b)break;s=s.slice(0,m.index)+`((${a[0]})/(${b[0]}))`+s.slice(b[1])}
+  else{const a=chaves(s,i);if(!a)break;s=s.slice(0,m.index)+(m[2]=="[3]"?"cbrt":"sqrt")+`(${a[0]})`+s.slice(a[1])}}
+ return s.replace(/\\left|\\right|\\displaystyle/g,"").replace(/\\operatorname\{(\w+)\}/g," $1 ").replace(/\\(cdot|times)/g,"*").replace(/\\div/g,"/")
+  .replace(/\\le(q)?\b/g,"<=").replace(/\\ge(q)?\b/g,">=").replace(/\\ne\b/g,"!=").replace(/\\[{}]/g,m=>m[1]).replace(/\\[ ,;!]/g," ").replace(/\\([A-Za-z]+)/g," $1 ")
+  .replace(/\^\{([^{}]*)\}/g,"^($1)").replace(/_\{(\w+)\}/g,"$1").replace(/([A-Za-z])_(\w)/g,"$1$2")}
+function prep(s){const SUP={"⁰":0,"¹":1,"²":2,"³":3,"⁴":4,"⁵":5,"⁶":6,"⁷":7,"⁸":8,"⁹":9};
+ s=latex(s).replace(/[π]/g," pi ").replace(/τ/g," tau ").replace(/θ/g," x ").replace(/[·×∙⋅]/g,"*").replace(/÷/g,"/").replace(/[−–—]/g,"-")
+  .replace(/≤/g,"<=").replace(/≥/g,">=").replace(/≠/g,"!=").replace(/√\s*\(/g," sqrt(").replace(/√/g," sqrt ").replace(/∛/g," cbrt ")
+  .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,m=>"^"+[...m].map(c=>SUP[c]).join("")).replace(/;/g,"\n").replace(/\*\*/g,"^");
+ for(let k=0;k<20&&/\|[^|]*\|/.test(s);k++)s=s.replace(/\|([^|]*)\|/,"abs($1)");return s}
+function toks(s){const R=/\s*(\d+\.?\d*e[+-]?\d+|\d*\.\d+|\d+\.?|[A-Za-z_][A-Za-z_0-9]*|==|!=|<=|>=|&&|\|\||[-+*/%^(){},<>=?:!])/y;const o=[];R.lastIndex=0;
+ while(R.lastIndex<s.length){const i=R.lastIndex,m=R.exec(s);if(!m){if(/^\s*$/.test(s.slice(i)))break;throw Error(`não entendi este pedaço: "${s.slice(i,i+10).trim()}"`)}o.push(m[1])}return o}
+const virg=t=>{const r=[[]];let p=0;for(const w of t){if(w=="("||w=="{")p++;if(w==")"||w=="}")p--;if(w==","&&p==0)r.push([]);else r[r.length-1].push(w)}return r};
+function compila(txt,fx){
+ fx=fx||{};fx.par=fx.par||{};const par=fx.par;
+ // 1) linhas: "nome = expressão" vira variável; o resto é o som
+ const linhas=[];for(let l of prep(txt).split("\n")){l=l.replace(/\/\/.*$/,"").replace(/#.*$/,"").trim();if(!l)continue;
+  const m=l.match(/^([A-Za-z_]\w*)\s*(\(\s*[A-Za-z_]\w*\s*\))?\s*=(?!=)(.*)$/);
+  if(m&&!m[2]&&!VARS0.has(m[1])&&!FUNCS.has(m[1]))linhas.push({nome:m[1],tk:toks(m[3])});else linhas.push({nome:null,tk:toks(m?m[3]:l)})}
+ if(!linhas.length)throw Error("escreva uma fórmula");
+ const defs=new Set(linhas.filter(l=>l.nome).map(l=>l.nome)),usados=new Set();let notaAuto=false;
+ const sabe=w=>FUNCS.has(w)||VARS0.has(w)||defs.has(w)||w in par;
+ const nomes=()=>[...FUNCS,...VARS0,...defs,...Object.keys(par)].sort((a,b)=>b.length-a.length);
+ const ehNum=w=>/^[\d.]/.test(w),ehId=w=>/^[A-Za-z_]/.test(w),ehOp=w=>/^(==|!=|<=|>=|&&|\|\||[-+*/%<>=?:!])$/.test(w);
+ function vira(w){if(w=="pi")return"pi";if(w=="tau")return"(2*pi)";if(w=="x"||w=="u")return"t";if(VARS0.has(w))return w;
+  if(defs.has(w))return"v_"+w;if(!(w in par))par[w]=1;usados.add(w);return`P[${JSON.stringify(w)}]`}
+ function traduz(tk0,soma){
+  tk0=tk0.slice();for(let k=0;k<tk0.length;k++){if(tk0[k]!="("||(k&&FUNCS.has(tk0[k-1])))continue;let m=k+1;while(m<tk0.length&&ehId(tk0[m])&&!sabe(tk0[m])&&tk0[m].length>=3)m++;if(m>k+1&&tk0[m]==")"){tk0.splice(k,m-k+1);k--}}
+  const a=[];for(const w of tk0){if(ehId(w)&&!sabe(w)){let i=0;const out=[],ns=nomes();while(i<w.length){const k=ns.find(n=>w.startsWith(n,i));if(!k)break;out.push(k);i+=k.length}
+   if(i==w.length&&out.length>1){a.push(...out);continue}}a.push(w)}
+  let i=0;
+  const grupo=(ab,fe)=>{let p=0,j=i;for(;j<a.length;j++){if(a[j]==ab)p++;else if(a[j]==fe&&--p==0)break}if(j>=a.length)throw Error(`falta fechar "${ab}"`);const d=a.slice(i+1,j);i=j+1;return d};
+  const lista=d=>virg(d).map(x=>"("+traduz(x)+")").join("+");
+  function cond(t){const ix=[];let p=0;t.forEach((w,k)=>{if(w=="("||w=="{")p++;if(w==")"||w=="}")p--;if(p==0&&/^(<=|>=|<|>|=|==|!=)$/.test(w))ix.push(k)});
+   const op=w=>w=="="?"==":w;if(ix.length<2)return traduz(t.map(w=>w=="="?"==":w));const[x,y]=ix;
+   return`((${traduz(t.slice(0,x))})${op(t[x])}(${traduz(t.slice(x+1,y))}))&&((${traduz(t.slice(x+1,y))})${op(t[y])}(${traduz(t.slice(y+1))}))`}
+  function chave(d){const ps=virg(d);if(!ps.some(p=>p.includes(":")))return"("+lista(d)+")";let s="",fim="0";
+   for(const p of ps){const k=p.indexOf(":");if(k<0){fim="("+traduz(p)+")";continue}s+=`(${cond(p.slice(0,k))})?(${traduz(p.slice(k+1))}):`}return"("+s+fim+")"}
+  function atomo(){const w=a[i];if(w==null)throw Error("a fórmula termina no meio de uma conta");
+   if(w=="-"){i++;return"(-"+atomo()+")"}if(w=="+"){i++;return atomo()}
+   if(ehNum(w)){i++;return w}
+   if(w=="("){const d=grupo("(",")");    return"("+lista(d)+")"}
+   if(w=="{")return chave(grupo("{","}"));
+   if(ehId(w)){i++;
+    if(FUNCS.has(w)){const js=JSNOME[w]||w;let pot="";if(a[i]=="^"){i++;pot=atomo()}
+     let call;if(a[i]=="("){const d=grupo("(",")");call=js+"("+virg(d).map(x=>traduz(x)).join(",")+")"}
+     else{const arg=[];while(i<a.length&&(ehNum(a[i])||(ehId(a[i])&&!FUNCS.has(a[i])))){let v=atomo();if(a[i]=="^"){i++;v+="**"+atomo()}arg.push(v)}
+      if(!arg.length)throw Error(`falta o que vem depois de "${w}"`);call=js+"("+arg.join("*")+")"}
+     return pot?`(${call})**(${pot})`:call}
+    return vira(w)}
+   throw Error(`sobrou um "${w}" sozinho`)}
+  if(soma){const ps=virg(a);if(ps.length>1)return ps.map(x=>"("+traduz(x)+")").join("+")}
+  let out="",prev="op";
+  while(i<a.length){const w=a[i];
+   if(w=="^"){i++;if(prev!="val")throw Error('o "^" precisa de algo antes');out+="**("+atomo()+")";continue}
+   if(w==","){throw Error('vírgula fora de lugar')}
+   if(ehOp(w)){i++;if(prev!="val"&&w=="-"){out+="(-1)*";continue}if(prev!="val"&&w=="+")continue;out+=(w=="="?"==":w);prev="op";continue}
+   const v=atomo();if(v==null)continue;if(prev=="val")out+="*";out+=v;prev="val"}
+  if(prev!="val"&&out)throw Error("a fórmula termina num sinal");return out}
+ // 2) quem é variável de quem: o que ninguém usa é o som (vários somam, como tocar juntos)
+ const usa=l=>new Set(l.tk.filter(ehId)),ref=new Set();linhas.forEach(l=>usa(l).forEach(w=>{if(defs.has(w)&&w!==l.nome)ref.add(w)}));
+ let saidas=linhas.filter(l=>!l.nome||!ref.has(l.nome));if(!saidas.length)saidas=[linhas[linhas.length-1]];
+ const feitos=new Set(),ordem=[],pend=linhas.filter(l=>l.nome);
+ for(let k=0;k<50&&pend.length;k++)for(let j=pend.length-1;j>=0;j--){const l=pend[j];if([...usa(l)].every(w=>!defs.has(w)||w===l.nome||feitos.has(w))){ordem.push(l);feitos.add(l.nome);pend.splice(j,1)}}
+ if(pend.length)throw Error(`as variáveis ${pend.map(l=>l.nome).join(", ")} dependem uma da outra em círculo`);
+ const vozes=[];for(const l of saidas){if(l.nome&&virg(l.tk).length==1)vozes.push("v_"+l.nome);else for(const p of virg(l.tk))if(p.length)vozes.push("("+traduz(p)+")")}
+ if(!vozes.length)throw Error("escreva uma fórmula");
+ const corpo=ordem.map(l=>{if(usa(l).has(l.nome))throw Error(`"${l.nome}" usa ela mesma`);return`const v_${l.nome}=(${traduz(l.tk,true)});`}).join("")+
+  "return ["+vozes.join(",")+"];";
+ const bruta=new Function("M",`const {sin,cos,tan,exp,log,sqrt,abs,tanh,min,max,floor,ceil,cbrt,hypot,pow,sign,round,atan,atan2,asin,acos,sinh,cosh}=Math,pi=Math.PI,e=Math.E,{saw,sq,tri,onda,ruido,AG,S,P}=M,{adsr,lfo,harm,pwm,dobra,crush,semi,bomba,gate,lerp,sec,csc,cot,mod,frac,hz,sinc,step,log10,log2}=M.PRO,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));return (t,f,T,d)=>{AG.t=t;AG.T=T;AG.d=d;const bpm=S.bpm,beat=T*bpm/60,n=69+12*Math.log2(f/440);${corpo}};`)({saw,sq,tri,onda,ruido,AG,PRO,P:par,get S(){return S}});
+ let v;try{v=bruta(.01,220,0,.5)}catch(e){throw Error("deu erro na conta: "+e.message)}
+ if(v.some(x=>typeof x!=="number"))throw Error("a fórmula precisa dar um número");
+ const V=v.length,eNota=new Array(V).fill(false),fase=new Array(V).fill(0);let ult=-1;
+ // 3) resultado com cara de nota (30 a 110, como 56 - 26u/0.16): toca como altura, igual ao vídeo
+ const am=[...Array(V)].map(()=>[]);for(let k=1;k<=16;k++){const y=bruta(k*.02,220,0,.5);y.forEach((x,j)=>{if(isFinite(x))am[j].push(x)})}
+ am.forEach((l,j)=>{l.sort((p,q)=>p-q);const med=l[l.length>>1];if(l.length>8&&med>=12&&med<=140&&l[0]>=-20){eNota[j]=true;notaAuto=true}});
+ let fn;if(V==1&&!notaAuto){const b=bruta;fn=(t,f,T,d)=>b(t,f,T,d)[0]}
+ else fn=(t,f,T,d)=>{const y=bruta(t,f,T,d),seg=t>ult&&t-ult<.01;let s=0;for(let j=0;j<V;j++){if(eNota[j]){const h=440*Math.pow(2,(y[j]-69)/12);fase[j]=seg?fase[j]+2*Math.PI*h*(t-ult):2*Math.PI*h*t;s+=Math.sin(fase[j])}else s+=y[j]}ult=t;return s};
+ fn.usados=[...usados];fn.nota=notaAuto;fn.linhas=linhas.length;fn.vozes=V;return fn}
+// mostra a fórmula escrita bonita, como num caderno
+function bonita(s){let h=String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/\*\*/g,"^");
+ for(let k=0;k<4;k++)h=h.replace(/\^\(([^()]*)\)/g,"<sup>$1</sup>").replace(/\^\{([^{}]*)\}/g,"<sup>$1</sup>");
+ return h.replace(/\^(-?[\w.]+)/g,"<sup>$1</sup>").replace(/\bsqrt\b/g,"√").replace(/\bpi\b/g,"π").replace(/\btau\b/g,"τ").replace(/\s*\*\s*/g,"·")
+  .replace(/(^|[^\w>])([tfTdunx])(?![\w(])/g,"$1<i>$2</i>").replace(/\n/g,"<br>")}
+
 function freqDe(fx,linha){const esc=MODOS[S.modo],n=esc.length,o=Math.floor(linha/n),g=linha%n,semi=S.tom+esc[g]+12*(o+fx.oit);return 440*Math.pow(2,(semi+12-69)/12)}
 function nomeNota(fx,linha){const esc=MODOS[S.modo],n=esc.length,semi=S.tom+esc[linha%n]+12*Math.floor(linha/n);return NOMES_PT[((semi%12)+12)%12]+(fx.oit+Math.floor(semi/12))}
 
 // ---------- lista de instrumentos ----------
 function lista(){const L=$("lista");L.innerHTML="";S.faixas.forEach((f,i)=>{const d=document.createElement("div");d.className="faixa"+(i==sel?" sel":"");d.style.setProperty("--cor",f.cor);d.dataset.i=i;
- let erro="";try{compila(f.eq)}catch(e){erro=e.message}
+ let erro="";try{compila(f.eq,f)}catch(e){erro=e.message}
  d.innerHTML=`<div class="lin"><span class="bola"></span><input class="nome" value="${f.nome.replace(/"/g,"&quot;")}" aria-label="nome"><button class="ic ${f.mudo?"on":""}" title="Silenciar" data-a="mudo">M</button><button class="ic ${f.solo?"on":""}" title="Tocar só este" data-a="solo">S</button><button class="ic" title="Apagar" data-a="x">×</button></div>
- <div class="eq"><b>y =</b> ${f.eq.replace(/</g,"&lt;")}</div>${erro?`<div class="erro">⚠ ${erro}</div>`:""}`;
+ <div class="eq"><b>y =</b> ${bonita(f.eq)}</div>${erro?`<div class="erro">⚠ ${erro}</div>`:""}`;
  d.onclick=ev=>{const a=ev.target.dataset.a;if(a=="x"){if(S.faixas.length>1){S.faixas.splice(i,1);sel=Math.max(0,sel-(i<=sel?1:0));sujo();lista();editor();rolo();tempo()}return}
   if(a){f[a]=!f[a];sujo();lista();return}if(ev.target.classList.contains("nome"))return;sel=i;lista();editor();rolo();tempo();return;if(ev.target.classList.contains("nome"))return;sel=i;lista();editor();rolo()};
  d.querySelector(".nome").oninput=e=>{f.nome=e.target.value;$("edNome").textContent=f.nome};d.querySelector(".nome").onfocus=()=>{if(sel!=i){sel=i;editor();rolo();document.querySelectorAll(".faixa").forEach((x,j)=>x.classList.toggle("sel",j==i))}};
@@ -426,11 +537,18 @@ function lista(){const L=$("lista");L.innerHTML="";S.faixas.forEach((f,i)=>{cons
  const m=document.createElement("button");m.className="mais";m.textContent="+ novo instrumento";m.onclick=()=>{S.faixas.push(partes2(fx("Instrumento "+(S.faixas.length+1),CORES[S.faixas.length%CORES.length],"sin(2*pi*f*t) * exp(-2*t)","tom",.5,.3,0,2,.3,4,[])));sel=S.faixas.length-1;sujo();lista();editor();rolo();tempo()};L.appendChild(m)}
 
 // ---------- editor ----------
-function editor(){const f=S.faixas[sel];$("edNome").textContent=f.nome;$("eq").value=f.eq;$("eqcaixa").style.setProperty("--cor",f.cor);
+function editor(){const f=S.faixas[sel];$("edNome").textContent=f.nome;$("eq").value=f.eq;infoEq(f);$("eqcaixa").style.setProperty("--cor",f.cor);
  $("vol").value=f.vol;$("eco").value=f.eco;$("pan").value=f.pan;$("len").value=f.len;$("cauda").value=f.cauda;$("tipo").value=f.tipo}
-$("eq").oninput=e=>{const f=S.faixas[sel];f.eq=e.target.value;sujo();const el=document.querySelector(`.faixa[data-i="${sel}"]`);
- let erro="";try{compila(f.eq)}catch(x){erro=x.message}
- if(el){el.querySelector(".eq").innerHTML=`<b>y =</b> ${f.eq.replace(/</g,"&lt;")}`;let er=el.querySelector(".erro");if(erro){if(!er){er=document.createElement("div");er.className="erro";el.appendChild(er)}er.textContent="⚠ "+erro}else if(er)er.remove()}};
+function infoEq(f){const el=$("eqinfo");$("eqbonita").innerHTML=bonita(f.eq);let fn;try{fn=compila(f.eq,f)}catch(x){el.className="eqinfo ruim";el.textContent="⚠ "+x.message;$("params").innerHTML="";return}
+ const dic=[];if(fn.linhas>1)dic.push(fn.linhas+" linhas: as de cima viram variáveis");if(fn.vozes>1)dic.push(fn.vozes+" vozes tocando juntas");if(fn.nota)dic.push("<b>o resultado é uma nota</b> (ex.: 56 = Sol#3), então toco essa altura");
+ el.className="eqinfo";el.innerHTML=dic.length?"✓ "+dic.join(" · "):"✓ fórmula ok";
+ const P=$("params");P.innerHTML="";for(const k of fn.usados){const v=f.par[k],d=document.createElement("label");d.className="param";const mx=Math.max(10,Math.abs(v)*2);
+  d.innerHTML=`<b>${k.replace(/</g,"")} =</b><input type="range" min="${-mx}" max="${mx}" step="0.01" value="${v}"><input type="number" step="any" value="${v}">`;const[r,nb]=d.querySelectorAll("input");
+  const poe=x=>{if(!isFinite(x))return;f.par[k]=x;r.value=x;nb.value=+x.toFixed(4);sujo()};r.oninput=()=>poe(+r.value);nb.oninput=()=>poe(+nb.value);P.appendChild(d)}
+ if(fn.usados.length)P.insertAdjacentHTML("afterbegin",'<div class="eqinfo">letras novas viram controles, como no Desmos: arraste para ouvir mudar</div>')}
+$("eq").oninput=e=>{const f=S.faixas[sel];f.eq=e.target.value;sujo();infoEq(f);const el=document.querySelector(`.faixa[data-i="${sel}"]`);
+ let erro="";try{compila(f.eq,f)}catch(x){erro=x.message}
+ if(el){el.querySelector(".eq").innerHTML=`<b>y =</b> ${bonita(f.eq)}`;let er=el.querySelector(".erro");if(erro){if(!er){er=document.createElement("div");er.className="erro";el.appendChild(er)}er.textContent="⚠ "+erro}else if(er)er.remove()}};
 ["vol","eco","pan","cauda"].forEach(id=>$(id).oninput=e=>{S.faixas[sel][id]=+e.target.value;sujo()});
 $("len").onchange=e=>{S.faixas[sel].len=+e.target.value;rolo();sujo()};$("tipo").onchange=e=>{S.faixas[sel].tipo=e.target.value;rolo();sujo()};
 $("teclas").innerHTML=TECLAS.map(t=>`<button type="button">${t}</button>`).join("");
@@ -481,7 +599,7 @@ function rolo(){const f=S.faixas[sel],R=$("rolo"),passos=16*S.comp,lin=f.tipo=="
  for(let l=lin-1;l>=0;l--){const n=document.createElement("div");n.className="nt";n.textContent=f.tipo=="bat"?"toca":nomeNota(f,l);R.appendChild(n);
   for(let p=0;p<passos;p++){const c=document.createElement("div");c.className="cel"+(p%4==0?" tempo":"")+(f.notas.some(([a,b])=>a==p&&(f.tipo=="bat"||b==l))?" on":"");c.dataset.p=p;
    c.onclick=()=>{const k=f.notas.findIndex(([a,b])=>a==p&&(f.tipo=="bat"||b==l));if(k>=0)f.notas.splice(k,1);else{if(f.tipo=="bat")f.notas.push([p,0]);else{f.notas.push([p,l]);previa(f,l)}}c.classList.toggle("on");sujo()};R.appendChild(c)}}}
-function previa(f,l){try{const fn=compila(f.eq),fr=freqDe(f,l),dur=.5,n=Math.floor(SR*dur);ac=ac||new AudioContext();const b=ac.createBuffer(1,n,SR),d=b.getChannelData(0);
+function previa(f,l){try{const fn=compila(f.eq,f),fr=freqDe(f,l),dur=.5,n=Math.floor(SR*dur);ac=ac||new AudioContext();const b=ac.createBuffer(1,n,SR),d=b.getChannelData(0);
  for(let i=0;i<n;i++){const t=i/SR;let v=fn(t,fr,t,dur);d[i]=(isFinite(v)?Math.max(-1,Math.min(1,v)):0)*f.vol*.6*Math.min(1,(n-i)/400)}const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start()}catch(e){}}
 
 // ---------- calcular a música ----------
@@ -498,7 +616,7 @@ async function aoVivo(){if(!fonte)return;if(calcAndando){refazer=true;return}cal
 function posicao(){return((ac.currentTime-inicio)%volta+volta)%volta}
 async function calcula(){const B=60/S.bpm,P=B/4,passos=16*S.comp,laco=passos*P,total=laco*S.voltas,maxCauda=Math.max(...S.faixas.map(f=>f.cauda))+.5,N=Math.ceil((total+maxCauda)*SR);
  const temSolo=S.faixas.some(f=>f.solo);const evs=[];const pistas=[];
- for(const [k,f] of S.faixas.entries()){if(f.mudo||(temSolo&&!f.solo)||!f.notas.length)continue;let fn;try{fn=compila(f.eq)}catch(e){continue}
+ for(const [k,f] of S.faixas.entries()){if(f.mudo||(temSolo&&!f.solo)||!f.notas.length)continue;let fn;try{fn=compila(f.eq,f)}catch(e){continue}
   const dados=new Float32Array(N);
   for(let v=0;v<S.voltas;v++){if(f.on&&!f.on[v])continue;for(const [p,l] of f.notas){const t0=v*laco+p*P,dur=f.len*P,fr=f.tipo=="bat"?55:freqDe(f,l),fim=dur+f.cauda,i0=Math.floor(t0*SR),n=Math.min(N-i0,Math.floor(fim*SR));
    evs.push({t:t0,fim:t0+fim,k,f:fr,dur});
@@ -526,7 +644,7 @@ $("baixar").onclick=()=>{const n=buffer.length,b=new ArrayBuffer(44+n*4),v=new D
 const G=$("graf"),g=G.getContext("2d");let W=0,H=0,zoom="onda";
 document.querySelectorAll(".zoom button").forEach(b=>b.onclick=()=>{zoom=b.dataset.z;document.querySelectorAll(".zoom button").forEach(x=>x.classList.toggle("on",x==b))});
 function medir(){const d=Math.min(2,devicePixelRatio||1);W=G.clientWidth;H=G.clientHeight;G.width=W*d;G.height=H*d;g.setTransform(d,0,0,d,0,0)}addEventListener("resize",medir);
-const cache=new Map();function fnDe(f){if(cache.get(f)?.eq===f.eq)return cache.get(f).fn;let fn=null;try{fn=compila(f.eq)}catch(e){}cache.set(f,{eq:f.eq,fn});return fn}
+const cache=new Map();function fnDe(f){if(cache.get(f)?.eq===f.eq)return cache.get(f).fn;let fn=null;try{fn=compila(f.eq,f)}catch(e){}cache.set(f,{eq:f.eq,fn});return fn}
 function eixos(xmax,rotulo){const ox=56,oy=H/2,lx=W-ox-24,ly=H*.38;g.fillStyle="#0b0a12";g.fillRect(0,0,W,H);
  g.lineWidth=1;for(let k=0;k<=10;k++){const x=ox+k/10*lx;g.strokeStyle=k%5?"#16142280":"#221f36";g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}
  for(let k=-4;k<=4;k++){const y=oy-k/4*ly;g.strokeStyle=k%2?"#16142280":"#221f36";g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
