@@ -445,3 +445,16 @@ a.card-compartilhar { display: inline-flex; align-items: center; text-decoration
   .js .revela { opacity: 1; transform: none; }
   .faixa-trilho { animation: none; }
 }
+
+/* Pulsar · Som: acesso na página inicial */
+.som-cartao { display: grid; gap: 14px; width: min(380px, 100%); padding: 22px; background: var(--chumbo); border: 2px solid var(--linha); border-radius: 26px; box-shadow: 8px 8px 0 var(--pulso); color: var(--texto); text-decoration: none; transition: transform .15s, box-shadow .15s; }
+.som-cartao:hover, .som-cartao:focus-visible { transform: translate(-3px, -3px); box-shadow: 11px 11px 0 var(--choque); }
+.som-cartao svg { width: 100%; height: auto; background: #0b0a12; border-radius: 16px; }
+.som-eixo { stroke: var(--linha); stroke-width: 2; fill: none; }
+.som-onda { stroke: var(--pulso); stroke-width: 3.5; fill: none; stroke-linecap: round; stroke-dasharray: 900; stroke-dashoffset: 900; animation: som-desenha calc(var(--batida) * 3) ease-in-out infinite alternate; }
+.som-onda-b { stroke: var(--choque); stroke-width: 2; opacity: .55; animation-delay: calc(var(--batida) * -1.5); }
+.som-eq { font: italic 400 1.15rem/1.3 "Cambria Math", Georgia, serif; text-align: center; }
+.som-rot { display: flex; justify-content: space-between; font: 700 .74rem/1 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--apagado); }
+.som-rot b { color: var(--pulso); }
+@keyframes som-desenha { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .som-onda { animation: none; stroke-dashoffset: 0; } }
