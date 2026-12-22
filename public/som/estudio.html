@@ -260,6 +260,7 @@ kbd{font:600 .66rem var(--f-mono);color:var(--apagado);border:1px solid var(--li
   <label class="campo">Escala <select id="tom"></select><select id="modo"></select></label>
   <label class="campo" id="campoEx">Começar de <select id="exemplo"></select></label>
   <button class="botao vazado mini" id="midiBtn" title="escolha um arquivo .mid e cada instrumento dele vira uma fórmula">MIDI → fórmulas</button>
+  <label class="campo" title="troca os sons e a batida da música que está aberta, sem mexer na melodia">Vestir de <select id="vestir"><option value="">escolha…</option><option value="phonk">Phonk</option><option value="funk">Funk</option><option value="trap">Trap</option><option value="oito">8 bits</option><option value="chefe">Chefão</option><option value="volta">Voltar ao som original</option></select></label>
   <div class="mestre"><canvas id="medidor" width="240" height="40" aria-label="volume do master"></canvas><label class="campo" title="volume final">Master <input type="range" id="mestreVol" min="0" max="1.2" step=".01" value="1"></label></div>
   <span id="status">pronto para tocar</span>
 </div>
@@ -519,10 +520,10 @@ const FAMOSAS=(()=>{const R={};const C=CORES,mus=(bpm,comp,voltas,faixas)=>({bpm
  { // original, no clima dos chefes de RPG 8 bits
   const r="E4/2 E4/1 B4/2 A4/1 G4/2 F#4/1 G4/1 -/2 B3/2 D4/2 | ",m=PART(r+"C4/2 C4/1 G4/2 F#4/1 E4/2 D4/1 E4/1 -/2 G4/2 B4/2 | "+r+"A4/3 G4/3 F#4/2 D#4/3 F#4/3 B4/2 | "),s=PART("E5/6 D5/2 B4/4 G4/4 | A4/6 B4/2 G4/8 | C5/6 B4/2 G4/4 E4/4 | F#4/4 A4/4 D#5/8 | ");
   const bl=(...x)=>PART(x.map(n=>`${n}2/2 ${n}2/1 ${n}3/1 ${n}2/2 ${n}3/2 `.repeat(2)).join("")),b1=bl("E","C","E","B"),b2=bl("E","A","C","B");
-  R["Duelo de chefe (original, estilo RPG 8 bits)"]=mus(136,4,6,[LONGA("Onda de pulso",C[1],EQ.pulso,[...m,...ANDA(m,64),...ANDA(m,192),...ANDA(m,320,12)],{vol:.42,eco:.2,cauda:.06,dica:"ritmo 2-1-2-1-2-1-1: soma 10, contra uma batida de 16"}),
+  R["Duelo de chefe (original, estilo RPG 8 bits)"]=((x)=>(x.grupo="Clima de jogo (originais da Pulsar)",x))(mus(136,4,6,[LONGA("Onda de pulso",C[1],EQ.pulso,[...m,...ANDA(m,64),...ANDA(m,192),...ANDA(m,320,12)],{vol:.42,eco:.2,cauda:.06,dica:"ritmo 2-1-2-1-2-1-1: soma 10, contra uma batida de 16"}),
    LONGA("Baixo",C[2],EQ.baixo8,[...ANDA(b1,64),...ANDA(b2,128),...ANDA(b1,192),...ANDA(b2,256),...ANDA(b1,320)],{vol:.55,eco:0,cauda:.04,dica:"f, f, 2f, f, 2f"}),LONGA("Lamento",C[4],EQ.metais,[...ANDA(s,128),...ANDA(s,256,12)],{vol:.35,eco:.5,dica:"notas longas por cima, quase uma voz"}),
    LONGA("Guitarra",C[3],EQ.guitarra,[...ANDA(m,192,-12),...ANDA(s,256),...ANDA(m,320,-12)],{vol:.25,eco:.25,pan:-.25,dica:"dente de serra esmagado pelo tanh"}),
-   BATL("Bumbo",C[0],EQ.bumbo,[...BATE("x..x..x.",64,192),...BATE("x..xx.x.",192,384)],{vol:.85}),BATL("Caixa",C[6],EQ.caixa,BATE("....x...",64,384),{vol:.45}),BATL("Chimbal",C[4],EQ.chimbal,BATE("x.",192,384),{vol:.22,cauda:.05})])}
+   BATL("Bumbo",C[0],EQ.bumbo,[...BATE("x..x..x.",64,192),...BATE("x..xx.x.",192,384)],{vol:.85}),BATL("Caixa",C[6],EQ.caixa,BATE("....x...",64,384),{vol:.45}),BATL("Chimbal",C[4],EQ.chimbal,BATE("x.",192,384),{vol:.22,cauda:.05})]))}
  // ===== segundo lote: Natal, mais clássicas com roupa nova e originais nos estilos de agora =====
  const VEZES=(ns,ini,passo,n,sem=0)=>{const o=[];for(let i=0;i<n;i++)o.push(...ANDA(ns,ini+i*passo,sem));return o},EM=(hits,notas,a,b,tam,d)=>{const o=[];let k=0;for(let p=a;p<b;p+=tam)for(const h of hits){const n=notas[k++%notas.length];if(n!="-")for(const q of n.split("+"))o.push([p+h,MID(q),d])}return o};
  const poe=(nome,grupo,m)=>{m.grupo=grupo;R[nome]=m},NATAL="Natal",ALTA="Em alta (originais da Pulsar)";
@@ -586,16 +587,16 @@ const FAMOSAS=(()=>{const R={};const C=CORES,mus=(bpm,comp,voltas,faixas)=>({bpm
   poe("Funk 150 bpm, tamborzão (original)",ALTA,mus(150,4,6,[LONGA("Flautinha",C[1],EQ.flauta,[...EM([0,2,3,6,8,10,11,14],v,0,64,16,1.8),...EM([0,2,3,6,8,10,11,14],["A4","C5","A4","-","E5","D5","C5","-","A4","C5","D5","-","E5","G5","E5","-"],128,384,16,1.8)],{vol:.45,eco:.35,cauda:.08,dica:"seno com um fio de f · 2: a flauta mais simples que existe"}),
    LONGA("Tambor grave",C[2],EQ.tumba,EM([0,3,6,8,11,14],t,32,384,16,2),{vol:.7,eco:.05,cauda:.1,dica:"o tom cai logo depois da batida"}),LONGA("Conga",C[3],EQ.tumba,EM([2,4,7,10,12,13],["A3","C4","A3","E4","C4","A3"],64,384,16,1),{vol:.45,eco:.15,pan:.25,cauda:.05,dica:"três alturas de tambor conversando"}),LONGA("Grave",C[4],EQ.o808,EM([0,6,11],["A1","A1","G1"],128,384,16,4),{vol:.5,eco:0,cauda:.2,dica:"o chão da música"}),
    LONGA("Coro",C[0],EQ.coro,EM([0,8],["A3+E4","G3+D4"],256,384,32,6),{vol:.22,eco:.5,cauda:.2,dica:"tangente dentro do tanh: quase uma voz"}),BATL("Bumbo",C[0],EQ.bumbo,BATE("x...x..x..x.x...",64,384),{vol:.8}),BATL("Palma",C[6],EQ.palma,BATE("...x..x....x..x.",64,384),{vol:.45}),BATL("Chocalho",C[4],EQ.chimbal,BATE("xxx.",128,384),{vol:.16,cauda:.04})]))}
- { const m=EM([0,3,6,8,11,14],["D5","F5","D5","C5","A4","C5","D5","F5","G5","F5","D5","A#4"],0,64,16,2),g=EM([0,4,8,12],["D2","D2","D2","F2","A#1","A#1","C2","C2"],0,64,16,3);
+ { const m=EM([0,3,6,8,11,14],["D5","D5","F5","-","D5","C5","D5","D5","F5","-","D5","C5","D5","D5","F5","-","D5","C5","G5","F5","D5","-","C5","A#4"],0,64,16,2),g=EM([0,4,8,12],["D2","D2","D2","F2","A#1","A#1","C2","C2"],0,64,16,3);
   poe("Funk automotivo (original)",ALTA,mus(138,4,6,[LONGA("Sirene",C[1],EQ.sirene,[[0,MID("D4"),32],[32,MID("F4"),32],[192,MID("D4"),16],[208,MID("F4"),16]],{vol:.6,eco:.5,cauda:.2,dica:"uma frequência que sobe e desce sozinha: f + sen(6πt)"}),LONGA("Grave de paredão",C[2],EQ.bofe,[...VEZES(g,64,64,2),...VEZES(g,224,64,2),...ANDA(g.filter(x=>x[0]<32),352)],{vol:.62,eco:0,cauda:.04,dica:"tanh(6·sen): paredão em uma linha"}),
    LONGA("Cowbell",C[3],EQ.vaca,[...VEZES(m,64,64,2),...VEZES(m,224,64,2),...ANDA(m.filter(x=>x[0]<32),352)],{vol:.62,eco:.2,cauda:.06,dica:"1 : 1,505, a razão que soa metal"}),LONGA("Contratempo",C[4],EQ.pulso,[...EM([2,6,10,14],["D3","D3","F3","C3"],128,192,16,1.6),...EM([2,6,10,14],["D3","D3","F3","C3"],224,384,16,1.6)],{vol:.45,eco:.1,cauda:.04,dica:"sempre entre um bumbo e outro"}),
    BATL("Bumbo",C[0],EQ.bumbo,[...BATE("x...",64,192),...BATE("x...",224,384)],{vol:.9}),BATL("Palma",C[6],EQ.palma,[...BATE("....x..x....x...",64,192),...BATE("....x..x....x..x",224,384)],{vol:.45}),BATL("Chimbal",C[4],EQ.chimbal,[...BATE("..x.",128,192),...BATE("..x.",224,384)],{vol:.3,cauda:.06}),BATL("Subida",C[4],EQ.subida,[[48,0,16],[208,0,16]],{vol:.45,len:16})]))}
- { const m=EM([0,3,6,8,10,13],["G4","G4","Bb4","D5","C5","Bb4","G4","G4","F4","D4","F4","G4","G4","G4","Bb4","D5","F5","D5","C5","Bb4","A4","G4","F#4","G4"],0,64,16,1.8),g=EM([0,3,8,11],["G1","G1","G2","G1","G1","G1","F2","F1","D#2","D#2","D#2","D#2","D2","D2","D2","F#2"],0,64,16,3);
+ { const m=EM([0,3,6,8,10,13],["G4","G4","Bb4","-","G4","F4","G4","G4","Bb4","-","G4","F4","G4","G4","Bb4","-","G4","F4","G4","Bb4","D5","C5","Bb4","F#4"],0,64,16,1.8),g=EM([0,3,8,11],["G1","G1","G2","G1","G1","G1","F2","F1","D#2","D#2","D#2","D#2","D2","D2","D2","F#2"],0,64,16,3);
   poe("Phonk de madrugada (original)",ALTA,mus(134,4,6,[LONGA("Cowbell",C[1],EQ.vaca,[...m,...VEZES(m,64,64,2),...VEZES(m,224,64,2),...ANDA(m.filter(x=>x[0]<32),352)],{vol:.62,eco:.25,cauda:.06,dica:"dois quadrados na razão 1 : 1,505"}),LONGA("Grave estourado",C[2],EQ.bofe,[...VEZES(g,64,64,2),...VEZES(g,224,64,2),...ANDA(g.filter(x=>x[0]<32),352)],{vol:.6,eco:0,cauda:.05,dica:"tanh(6·sen)"}),
    LONGA("Neblina",C[4],EQ.pad,[...EM([0],["G3+Bb3+D4","G3+Bb3+D4","Eb3+G3+Bb3","D3+F#3+A3"],0,384,16,16)],{vol:.18,eco:.7,cauda:.5,dica:"f e 1,005 f: um borrão bonito"}),LONGA("Cowbell aguda",C[3],EQ.vaca,VEZES(m,224,64,2,12),{vol:.16,eco:.4,pan:.3,cauda:.05,dica:"f · 2"}),
    BATL("Bumbo",C[0],EQ.bumbo,[...BATE("x..x....x..x....",64,192),...BATE("x..x..x.x..x....",224,384)],{vol:.88}),BATL("Palma",C[6],EQ.palma,[...BATE("....x.......x...",64,192),...BATE("....x.......x..x",224,384)],{vol:.5}),BATL("Chimbal",C[4],EQ.chimbal,[...BATE("x.x.",64,192),...BATE("x.xx",224,384)],{vol:.22,cauda:.05}),BATL("Subida",C[4],EQ.subida,[[208,0,16]],{vol:.45,len:16})]))}
  { // phonk brasileiro: cowbell que escorrega, 808 que despenca uma oitava, batida de funk
-  const h=[0,2,3,6,8,10,11,14],a=["F#4","F#5","F#4","A4","G4","F#4","C#5","B4", "F#4","F#5","F#4","A4","G4","E4","G4","A4", "D5","C#5","D5","A4","B4","A4","G4","A4", "G4","G5","G4","F#4","E4","G4","F#4","C#4"],m=EM(h,a,0,64,16,1.7);
+  const h=[0,2,3,6,8,10,11,14],a=["F#4","-","F#5","F#4","-","A4","G4","-","F#4","-","F#5","F#4","-","A4","G4","-","F#4","-","F#5","F#4","-","A4","G4","-","F#4","-","F#5","F#4","C#5","B4","A4","G4"],m=EM(h,a,0,64,16,1.7);
   const fim=[[48,MID("G4"),1],[49,MID("G4"),1],[50,MID("G5"),1],[52,MID("G4"),1],[53,MID("G4"),1],[54,MID("G5"),1],[56,MID("F#4"),1],[57,MID("G4"),1],[58,MID("A4"),1],[59,MID("B4"),1],[60,MID("C#5"),1],[61,MID("D5"),1],[62,MID("E5"),2]],vira=[...m.filter(x=>x[0]<48),...fim];
   const g=EM([0,3,6,10,13],["F#1","F#1","F#1","A1","G1","F#1","F#1","F#1","E1","G1","D2","D2","D2","B1","A1","G1","G1","G1","F#1","E1"],0,64,16,2.7),c=EM([0,4,7,12],["F#5","F#5","E5","C#5","F#5","F#5","A5","G5","D5","D5","E5","F#5","G5","G5","F#5","C#5"],0,64,16,3);
   const D=[64,128,256,320],nos=(ns,q)=>q.flatMap(k=>ANDA(ns,k)),bat=(t,q)=>q.flatMap(k=>BATE(t,k,k+64)),rufo=k=>[...[0,2,4,6].map(x=>[k+x,0,1]),...[8,9,10,11,12,13,14,15].map(x=>[k+x,0,1])];
@@ -611,9 +612,24 @@ const FAMOSAS=(()=>{const R={};const C=CORES,mus=(bpm,comp,voltas,faixas)=>({bpm
  { const m=PART("E5/2 E5/1 C5/2 A4/1 C5/2 | D5/2 D5/1 B4/2 G4/1 B4/2 | C5/2 C5/1 A4/2 F4/1 A4/2 | B4/2 C5/1 B4/2 G#4/1 E4/2 | "),n=PART("A5/3 G5/3 E5/2 | G5/3 E5/3 D5/2 | F5/3 E5/3 C5/2 | D5/2 C5/2 B4/4"),ac=["A3+C4+E4","G3+B3+D4","F3+A3+C4","E3+G#3+B3"],aco=ac.flatMap((c,k)=>EM([2,3,6],[c],k*8,k*8+8,8,1)),b=PART("A2/3 A2/3 E2/2 G2/3 G2/3 D2/2 F2/3 F2/3 C2/2 E2/3 E2/3 G#2/2");
   poe("Piseiro (original)",ALTA,mus(84,2,8,[LONGA("Sanfona",C[1],EQ.sanfona,[...VEZES(m,0,32,4),...VEZES(n,128,32,2),...VEZES(m,192,32,2,12)],{vol:.85,eco:.25,cauda:.06,dica:"quadrado mais dente de serra, com um tremido de 6 por segundo"}),LONGA("Teclado",C[4],EQ.orgao,VEZES(aco,32,32,7),{vol:.18,eco:.15,cauda:.04,dica:"acorde no contratempo"}),LONGA("Baixo",C[2],EQ.baixo2,VEZES(b,32,32,7),{vol:.45,eco:0,cauda:.05,dica:"3 + 3 + 2 = 8, a conta do forró"}),
    BATL("Zabumba",C[0],EQ.bumbo,BATE("x..x..x.",64,256),{vol:.85}),BATL("Palma",C[6],EQ.palma,BATE("....x..x",64,256),{vol:.4}),BATL("Triângulo",C[3],EQ.chimbal,BATE("x.xx",32,256),{vol:.24,cauda:.08})]))}
- { const m=PART("B4/3 D5/3 E5/4 D5/3 B4/3 | A4/3 B4/3 D5/6 -/4 | G4/3 A4/3 B4/4 D5/3 B4/3 | A4/3 G4/3 F#4/6 -/4"),h=PART("E4+G4+B4/16 D4+F#4+A4/16 C4+E4+G4/16 B3+D4+F#4/16"),b=EM([0,3,6,8,11,14],["E2","E2","E2","E2","E2","G2","D2","D2","D2","D2","D2","F#2","C2","C2","C2","C2","C2","E2","B1","B1","B1","B1","B1","D2"],0,64,16,2);
+ { const m=PART("B4/3 D5/3 E5/4 D5/3 -/3 | B4/3 D5/3 E5/4 D5/3 -/3 | B4/3 D5/3 E5/4 G5/3 E5/3 | D5/3 B4/3 A4/6 -/4"),h=PART("E4+G4+B4/16 D4+F#4+A4/16 C4+E4+G4/16 B3+D4+F#4/16"),b=EM([0,3,6,8,11,14],["E2","E2","E2","E2","E2","G2","D2","D2","D2","D2","D2","F#2","C2","C2","C2","C2","C2","E2","B1","B1","B1","B1","B1","D2"],0,64,16,2);
   poe("Reggaeton (original)",ALTA,mus(96,4,4,[LONGA("Melodia",C[1],EQ.sino,[...m,...ANDA(m,64),...ANDA(m,192)],{vol:.45,eco:.4,cauda:.3,dica:"3 + 3 + 4 + 3 + 3: o mesmo balanço do funk, mais devagar"}),LONGA("Cama",C[4],EQ.pad,VEZES(h,0,64,4),{vol:.22,eco:.6,cauda:.4,dica:"mi, ré, dó, si: a descida que não cansa"}),LONGA("Baixo",C[2],EQ.o808,[...VEZES(b,64,64,3)],{vol:.55,eco:0,cauda:.1,dica:"seno com tanh"}),LONGA("Resposta",C[3],EQ.pulso,[...ANDA(m,128,12),...ANDA(m,192,12)],{vol:.2,eco:.4,pan:.3,cauda:.06,dica:"a melodia com f · 2"}),
    BATL("Bumbo",C[0],EQ.bumbo,BATE("x...",64,256),{vol:.8}),BATL("Dembow",C[6],EQ.caixa,BATE("...x..x.",64,256),{vol:.45,dica:"a caixa que dá o nome ao ritmo"}),BATL("Chimbal",C[4],EQ.chimbal,BATE("..x.",128,256),{vol:.24,cauda:.05})]))}
+ const JOGO="Clima de jogo (originais da Pulsar)";
+ { // luta final: lá menor harmônico, arpejo que sobe e escorrega de volta
+  const m=PART("A4 C5 E5 A5/2 G#5 E5/2 C5/2 E5/2 D5/2 B4/2 | F4 A4 C5 F5/2 E5 C5/2 A4/2 C5/2 B4/2 G#4/2 | D5 F5 A5 D6/2 C6 A5/2 F5/2 A5/2 G5/2 E5/2 | E5/2 G#5/2 B5/2 D6/2 C6 B5 A5 G#5 F5 E5 D5 B4"),l=PART("E5/6 D5/2 C5/4 E5/4 | F5/6 E5/2 C5/8 | D5/6 C5/2 A4/4 D5/4 | E5/4 G#5/4 B5/8"),ac=PART("A3+C4+E4/16 F3+A3+C4/16 D3+F3+A3/16 E3+G#3+B3/16");
+  const b=PART(["A","F","D","E"].map(x=>`${x}2/2 ${x}2/2 ${x}3/2 ${x}2/2 ${x}2/2 ${x}3/2 ${x}2/2 ${x}3/2`).join(" ")),nos=(n,q,k=0)=>q.flatMap(v=>ANDA(n,v*64,k)),bt=(t,q)=>q.flatMap(v=>BATE(t,v*64,v*64+64));
+  poe("Luta final (original)",JOGO,mus(156,4,7,[LONGA("Espada",C[1],EQ.pulso,[...nos(m,[0,1,3,5]),...nos(m,[2],-12),...nos(m,[6])],{vol:.6,eco:.2,cauda:.05,dica:"lá, dó, mi, lá: 1 · 6/5 · 3/2 · 2, e o sol sustenido puxando de volta"}),LONGA("Baixo",C[2],EQ.baixo8,nos(b,[1,2,3,5,6]),{vol:.6,eco:0,cauda:.03,dica:"f, f, 2f: o coração acelerado"}),
+   LONGA("Canto",C[4],EQ.metais,[...nos(l,[2,5]),...nos(l,[6],12)],{vol:.5,eco:.45,cauda:.2,dica:"notas longas por cima da correria"}),LONGA("Guitarra",C[3],EQ.guitarra,nos(m,[3,5,6],-12),{vol:.4,eco:.2,pan:-.25,cauda:.05,dica:"dente de serra esmagado pelo tanh"}),
+   LONGA("Coral",C[0],EQ.coro2,[...nos(l,[4]),...nos(ac,[4],12)],{vol:.4,eco:.8,cauda:.5,dica:"o silêncio antes do golpe final"}),LONGA("Muralha",C[4],EQ.cordas,nos(ac,[3,5,6]),{vol:.2,eco:.4,cauda:.2,dica:"três ondas empilhadas em cada acorde"}),
+   BATL("Bumbo",C[0],EQ.bumbo,[...bt("x...",[1,2]),...bt("x.x.",[3,5,6])],{vol:.85}),BATL("Caixa",C[6],EQ.caixa,[...bt("....x...",[1,2,3,5,6]),...[304,306,308,310,312,313,314,315,316,317,318,319].map(q=>[q,0,1])],{vol:.5}),BATL("Chimbal",C[4],EQ.chimbal,bt("x.",[2,3,5,6]),{vol:.25,cauda:.05}),BATL("Prato",C[3],EQ.prato,[64,192,320,384].map(q=>[q,0,2]),{vol:.35,cauda:.8})]))}
+ { // o último chefe: dó menor, entra andando e termina correndo
+  const m=PART("G4/4 Ab4/2 G4/2 Eb5/8 | D5/4 C5/4 Ab4/8 | Ab4/4 Bb4/2 C5/2 F5/8 | Eb5/4 D5/4 B4/8"),ac=PART("C4+Eb4+G4/16 Ab3+C4+Eb4/16 F3+Ab3+C4/16 G3+B3+D4/16"),pd=PART("C2/16 Ab1/16 F1/16 G1/16");
+  const q4=x=>(x+" ").repeat(4),ar=PART(q4("C4 G4 C5 Eb5")+q4("Ab3 Eb4 Ab4 C5")+q4("F4 C5 F5 Ab5")+q4("G4 B4 D5 G5")),b=PART(["C2","Ab1","F1","G1"].map(x=>`${x}/2 `.repeat(8)).join("")),nos=(n,q,k=0)=>q.flatMap(v=>ANDA(n,v*64,k)),bt=(t,q)=>q.flatMap(v=>BATE(t,v*64,v*64+64));
+  poe("O último chefe (original)",JOGO,mus(92,4,5,[LONGA("Órgão",C[1],EQ.orgao,[...nos(m,[0,1,2]),...nos(m,[3,4],12)],{vol:.55,eco:.6,cauda:.4,dica:"f, 2f e 3f somados: a sala inteira treme"}),LONGA("Pedal",C[2],EQ.baixo2,nos(pd,[0,1],12),{vol:.5,eco:.4,cauda:.6,dica:"uma nota por compasso, o passo do gigante"}),
+   LONGA("Coral",C[4],EQ.coro2,nos(ac,[1,2,3,4]),{vol:.4,eco:.8,cauda:.4,dica:"três senos com um tremidinho"}),LONGA("Chuva de notas",C[3],EQ.pulso,[...nos(ar,[2,3]),...nos(ar,[4],12)],{vol:.36,eco:.3,pan:.2,cauda:.06,dica:"o acorde quebrado em quatro, sem parar"}),LONGA("Grave",C[2],EQ.bofe,nos(b,[2,3,4]),{vol:.6,eco:0,cauda:.05,dica:"tanh(6·sen): o seno batendo no teto"}),
+   LONGA("Guitarra",C[0],EQ.guitarra,nos(m,[3,4]),{vol:.45,eco:.3,pan:-.25,cauda:.1,dica:"a melodia, agora com raiva"}),BATL("Bumbo",C[0],EQ.bumbo,[...bt("x...............",[1]),...bt("x.....x.x.......",[2]),...bt("x.x.x.x.",[3]),...bt("x.xxx.xx",[4])],{vol:.85}),BATL("Caixa",C[6],EQ.caixa,[...bt("........x.......",[2]),...bt("....x...",[3,4])],{vol:.5}),
+   BATL("Chimbal",C[4],EQ.chimbal,bt("x.",[3,4]),{vol:.24,cauda:.05}),BATL("Explosão",C[0],EQ.explosao,[64,128,192,256].map(q=>[q,0,1]),{vol:.55,cauda:.8})]))}
  return R})();
 const EXEMPLOS={
  "Chefe hardstyle":{bpm:150,comp:2,voltas:8,tom:4,modo:"menor harmônica",faixas:[
@@ -676,6 +692,14 @@ const EXEMPLOS={
 };
 const AUTORES={Beethoven:"Ludwig van Beethoven",Grieg:"Edvard Grieg",Pachelbel:"Johann Pachelbel",Offenbach:"Jacques Offenbach",Pierpont:"James Lord Pierpont",Gruber:"Franz Xaver Gruber",Leontovych:"Mykola Leontovych",Tchaikovsky:"Piotr Ilitch Tchaikovsky",Mozart:"Wolfgang Amadeus Mozart",Bach:"Johann Sebastian Bach"};
 for(const[n,m]of Object.entries(FAMOSAS)){const a=/\(([^)]*)\)$/.exec(n)?.[1]||"";m.credito=a.startsWith("original")?"música original da Pulsar":a=="folclore russo"?"música do folclore russo":"música de "+(AUTORES[a]||a)}
+// mão de gente: força que varia, balanço nas notas pares, palma um fio atrasada, respiro antes da virada
+function humano(faixas,laco,o={}){let r=4241;const al=()=>(r=(r*16807)%2147483647)/2147483647,sw=o.sw??.12,agudo=/chimbal|chocalho|tri[âa]ngulo|guizo|pratinho/i,mao=/palma|caixa|dembow/i,bumbo=/bumbo|zabumba/i;
+ for(const f of faixas){const bat=f.tipo=="bat",med=bat?0:f.notas.reduce((a,n)=>a+n[1],0)/f.notas.length+12*(f.oit+1),grave=!bat&&med<50;if(!bat)f.pump=grave?.55:f.notas.some(n=>(n[2]||f.len)>=8)?.6:.25;if(!bat&&o.soBateria)continue;if(bat&&/subida|explos|prato$/i.test(f.nome))continue;
+  f.notas=f.notas.filter(n=>!(o.respiro||[]).some(v=>{const fim=(v+1)*laco;return n[0]>=fim-3&&n[0]<fim&&(bumbo.test(f.nome)||agudo.test(f.nome)||grave)})).map(n=>{const[p,a,d,v0]=n;if((d||1)>=8||p%1)return n;
+   let v,at=p%2==1?sw:0;if(agudo.test(f.nome)){v=[1,.3,.7,.42][p%4]+(al()-.5)*.24;at+=al()*.05}else if(mao.test(f.nome)){v=p%8==4?1:.55+al()*.15;at+=.07}else if(bumbo.test(f.nome))v=p%16==0?1:.8+al()*.12;else if(grave)v=p%16==0?1:.85;else{v=(p%16==0?1:p%4==0?.88:.62)+(al()-.5)*.16;at+=al()*.04}
+   return[Math.round((p+at)*1000)/1000,a,Math.max(.25,Math.round(((d||1)-at)*1000)/1000),Math.round(Math.min(1,Math.max(.1,v*(v0??1)))*100)/100]})}
+ return faixas}
+for(const[n,m]of Object.entries(FAMOSAS)){const o=/original/.test(n);if(o||/versão/.test(n))humano(m.faixas,16*m.comp,{soBateria:!o,sw:/8 bits|Luta|último/.test(n)?.04:/Piseiro|Reggaeton/.test(n)?.1:.15,respiro:o?[2,m.voltas-1]:[]})}
 Object.assign(EXEMPLOS,FAMOSAS);
 let S=null,sel=0,desenho=new Float32Array(256).map((_,i)=>Math.sin(i/256*2*Math.PI));
 function carregar(nome){S=JSON.parse(JSON.stringify(EXEMPLOS[nome]));S.faixas.forEach(partes);sel=Math.min(sel,S.faixas.length-1);TR=0;buffer=null;sync();lista();editor();rolo();tempo();sujo();$("status").textContent="modelo: "+nome}
@@ -690,7 +714,7 @@ function partes(f){const s=f.parte||"";f.on=Array.from({length:S.voltas},(_,i)=>
 function sync(){$("bpm").value=S.bpm;$("compassos").value=S.comp;$("voltas").value=S.voltas;$("tom").value=S.tom;$("modo").value=S.modo}
 $("tom").innerHTML=NOMES.map((n,i)=>`<option value="${i}">${NOMES_PT[i]}</option>`).join("");
 $("modo").innerHTML=Object.keys(MODOS).map(m=>`<option>${m}</option>`).join("");
-{const op=m=>`<option>${m}</option>`,k=Object.keys(EXEMPLOS),gr=m=>EXEMPLOS[m].grupo||(EXEMPLOS[m].famosa?"Músicas famosas":"Modelos");$("exemplo").innerHTML=["Natal","Em alta (originais da Pulsar)","Músicas famosas","Modelos"].map(g=>`<optgroup label="${g}">${k.filter(m=>gr(m)==g).map(op).join("")}</optgroup>`).join("");$("exemplo").value=k[0]}
+{const op=m=>`<option>${m}</option>`,k=Object.keys(EXEMPLOS),gr=m=>EXEMPLOS[m].grupo||(EXEMPLOS[m].famosa?"Músicas famosas":"Modelos");$("exemplo").innerHTML=["Natal","Em alta (originais da Pulsar)","Clima de jogo (originais da Pulsar)","Músicas famosas","Modelos"].map(g=>`<optgroup label="${g}">${k.filter(m=>gr(m)==g).map(op).join("")}</optgroup>`).join("");$("exemplo").value=k[0]}
 $("exemplo").onchange=e=>{parar();carregar(e.target.value);$("projNome").value=e.target.value.replace(/\s*\((original|fórmulas).*\)$/,"");marcaSalvo()};
 $("bpm").oninput=e=>{S.bpm=+e.target.value||S.bpm;tempo();sujo()};
 $("voltas").oninput=e=>{const v=Math.max(1,Math.min(64,+e.target.value||S.voltas));S.voltas=v;S.faixas.forEach(f=>{while(f.on.length<v)f.on.push(f.on.length?f.on[f.on.length-1]:true);f.on.length=v});tempo();sujo()};
@@ -925,6 +949,7 @@ async function aoVivo(){if(!fonte)return;if(calcAndando){refazer=true;return}cal
 function posicao(){return((ac.currentTime-inicio)%volta+volta)%volta}
 let NIVEIS={},ultimoK=1;
 async function calcula(opt={}){const B=60/S.bpm,P=B/4,passos=16*S.comp,laco=passos*P,total=laco*S.voltas,maxCauda=Math.max(...S.faixas.map(f=>f.cauda))+.5,N=Math.ceil((total+maxCauda)*SR);
+ const chutes=[];for(const f of S.faixas)if(f.tipo=="bat"&&!f.mudo&&/bumbo|zabumba/i.test(f.nome))for(let v=0;v<S.voltas;v++)if(!f.on||f.on[v])for(const n of f.notas){if(f.longa&&Math.floor(n[0]/passos)!=v)continue;chutes.push((f.longa?n[0]:n[0]+v*passos)*P)}
  const temSolo=S.faixas.some(f=>f.solo);const evs=[];const pistas=[];
  for(const [k,f] of S.faixas.entries()){if(opt.so!=null?k!==opt.so:(f.mudo||(temSolo&&!f.solo)))continue;if(!f.notas.length)continue;let fn;try{fn=compila(f.eq,f)}catch(e){continue}
   const som=new AudioBuffer({length:N,numberOfChannels:1,sampleRate:SR}),dados=som.getChannelData(0);
@@ -934,6 +959,7 @@ async function calcula(opt={}){const B=60/S.bpm,P=B/4,passos=16*S.comp,laco=pass
    for(let i=0;i<n;i++){const t=i/SR;let y=fn(t,fr,t0+t,dur);if(!isFinite(y))y=0;y=y>1.5?1.5:y<-1.5?-1.5:y;
     const env=t>dur?Math.max(0,1-(t-dur)/(f.cauda+.001)):1,ponta=Math.min(1,i/40,(n-i)/80);dados[i0+i]+=y*env*ponta*forca}
    }}
+  if(f.pump)for(const tk of chutes){const a=Math.floor((tk-.004)*SR),b=Math.min(N,Math.floor((tk+.3)*SR));for(let i=Math.max(0,a);i<b;i++){const t=i/SR-tk;dados[i]*=1-f.pump*(t<0?1+t/.004:Math.exp(-t/.075))}}
   const B_=Math.round(SR/50),m=new Float32Array(Math.ceil(N/B_));for(let b=0;b<m.length;b++){let s2=0;const a0=b*B_,a1=Math.min(N,a0+B_);for(let i=a0;i<a1;i+=4)s2+=dados[i]*dados[i];m[b]=Math.sqrt(s2/((a1-a0)/4||1))}
   pistas.push({f,som,m,k});await new Promise(r=>setTimeout(r,0));$("status").textContent=`calculando ${f.nome}...`}
  evs.sort((a,b)=>a.t-b.t);
@@ -1138,7 +1164,7 @@ function limpaProjeto(p){if(!p||typeof p!="object"||!p.S||!Array.isArray(p.S.fai
   g.tipo=f.tipo=="bat"?"bat":"tom";if(f.longa)g.longa=true;g.vol=num(f.vol,0,1,.5);g.eco=num(f.eco,0,1,.3);g.pan=num(f.pan,-1,1,0);g.len=Math.round(num(f.len,1,64,2));g.cauda=num(f.cauda,0,2,.3);g.oit=Math.round(num(f.oit,0,8,4));
   g.timbre=["sin","sq","saw","tri"].includes(f.timbre)?f.timbre:"sin";g.mudo=!!f.mudo;g.solo=!!f.solo;g.dica=typeof f.dica=="string"?f.dica.slice(0,120):"";
   g.notas=(Array.isArray(f.notas)?f.notas:[]).filter(x=>Array.isArray(x)&&x.length>=2&&x.length<=4).slice(0,6000).map(([a,b,d,v])=>{const q=x=>Math.round(x*1000)/1000,n=[g.longa?q(num(a,0,4095,0)):Math.round(num(a,0,63,0)),Math.round(num(b,0,96,0))];if(d!=null)n.push(q(num(d,.125,256,g.len)));if(v!=null&&d!=null)n.push(q(num(v,0,1,1)));return n});
-  g.par={};if(f.par&&typeof f.par=="object")for(const [k2,v] of Object.entries(f.par))if(/^[A-Za-z_]\w{0,20}$/.test(k2))g.par[k2]=num(v,-1e6,1e6,1);
+  if(f.pump)g.pump=num(f.pump,0,1,0);g.par={};if(f.par&&typeof f.par=="object")for(const [k2,v] of Object.entries(f.par))if(/^[A-Za-z_]\w{0,20}$/.test(k2))g.par[k2]=num(v,-1e6,1e6,1);
   g.on=Array.from({length:out.voltas},(_,i)=>Array.isArray(f.on)?!!(f.on[i]??f.on[f.on.length-1]):true);out.faixas.push(g)}
  if(!out.faixas.length)throw Error("o projeto não tem instrumentos");
  const des=Array.isArray(p.desenho)&&p.desenho.length==256?p.desenho.map(x=>num(x,-1,1,0)):null;return{nome:String(p.nome||"Minha música").slice(0,60),S:out,desenho:des}}
@@ -1224,6 +1250,26 @@ document.querySelectorAll(".menud button").forEach(b=>b.onclick=async()=>{b.clos
  else if(m=="wav")$("baixar").onclick();else if(m=="stems")await stems();
  else if(m=="video"){$("palcoBtn").onclick();$("palcoGravar").onclick()}}catch(e){aviso("deu erro: "+e.message)}});
 $("arquivo").onchange=async e=>{const fl=e.target.files[0];e.target.value="";if(!fl)return;if(fl.size>2e6)return aviso("arquivo grande demais para ser um projeto");try{abrirProjeto(JSON.parse(await fl.text()),"arquivo aberto");aviso("projeto aberto: "+nomeProj())}catch(x){aviso(x.message)}};
+// ===== VESTIR: troca os sons e a batida da música aberta; a melodia continua a mesma =====
+const ROUPAS={phonk:{nome:"phonk",solo:["vacadesliza",.85],lado:["vaca",.35],fundo:["pad",.2],grave:["despenca",.7],passo:[0,3,6,10,13],bat:[["Bumbo","bumbo","x..x....x..x....",.85],["Palma","palma","....x.......x...",.55],["Chimbal","chimbal","x.xx",.28]]},
+ funk:{nome:"funk",solo:["bipe",.85],lado:["pulso",.32],fundo:["pad",.16],grave:["bofe",.62],passo:[0,3,6,10,13],bat:[["Bumbo","bumbo","x..x..x...x..x..",.85],["Palma","palma","...x..x....x..x.",.5],["Chimbal","chimbal","x.",.22]]},
+ trap:{nome:"trap",solo:["sino",.6],lado:["piano",.4],fundo:["pad",.2],grave:["o808",.65],passo:[0,6,10],bat:[["Bumbo","bumbo","x.....x...x.....",.8],["Palma","palma","....x.......x...",.5],["Chimbal","chimbal","x.x.x.xxx.x.x.xx",.24]]},
+ oito:{nome:"8 bits",solo:["pulso",.6],lado:["quadrada",.35],fundo:["quadrada",.16],grave:["baixo8",.6],passo:[0,2,4,6,8,10,12,14],bat:[["Bumbo","bumbo","x...",.8],["Caixa","caixa","....x...",.42],["Chimbal","chimbal","..x.",.25]]},
+ chefe:{nome:"chefão",solo:["metais",.55],lado:["guitarra",.38],fundo:["cordas",.18],grave:["bofe",.6],passo:[0,2,4,6,8,10,12,14],bat:[["Bumbo","bumbo","x.x.x.xx",.85],["Caixa","caixa","....x...",.5],["Chimbal","chimbal","x.",.24]]}};
+let VESTE=null;const semPar=()=>JSON.stringify({...S,faixas:S.faixas.map(({par,...f})=>f)});
+function vestir(q){const agora=semPar();if(VESTE&&VESTE.depois===agora)S=JSON.parse(VESTE.antes);else if(q=="volta")return aviso("esta música já está com o som original");const antes=JSON.stringify(S);
+ if(q!="volta"){const R=ROUPAS[q],tot=16*S.comp*S.voltas,laco=16*S.comp,tons=S.faixas.filter(f=>f.tipo!="bat"&&f.notas.length&&!f.mudo);if(!tons.length){aviso("esta música não tem melodia para vestir");return}
+  const alt=(f,n)=>69+12*Math.log2(freqDe(f,n[1])/440),info=tons.map(f=>{const h=f.notas.map(n=>alt(f,n)),d=f.notas.map(n=>n[2]||f.len);return{f,med:h.reduce((a,b)=>a+b,0)/h.length,n:h.length*(f.longa?1:S.voltas),dur:d.reduce((a,b)=>a+b,0)/d.length}});
+  const graves=info.filter(x=>x.med<50),altos=info.filter(x=>x.med>=50),solo=(altos.length?altos:info).slice().sort((a,b)=>(b.n*(b.med>62?1.6:1)*(b.dur>=8?.4:1))-(a.n*(a.med>62?1.6:1)*(a.dur>=8?.4:1)))[0];
+  for(const x of info){const c=x===solo?R.solo:graves.includes(x)?R.grave:x.dur>=8?R.fundo:R.lado;x.f.eq=EQ[c[0]];x.f.par={};x.f.vol=x===solo||graves.includes(x)?c[1]:c[1]/Math.max(1,Math.sqrt(altos.length-1));if(graves.includes(x)){x.f.eco=0;x.f.pan=0}x.f.cauda=x.dur>=8?.3:.06}
+  // sem baixo? tira um da própria música: a nota mais grave de cada compasso, no passo do estilo
+  if(!graves.filter(x=>x!==solo).length){const nb=[];for(let c=0;c<tot;c+=16){let mi=1e9;for(const x of info)for(let v=0;v<(x.f.longa?1:S.voltas);v++){if(!x.f.longa&&x.f.on&&!x.f.on[v])continue;for(const n of x.f.notas){const a=n[0]+v*laco,b=a+(n[2]||x.f.len);if(a<c+16&&b>c)mi=Math.min(mi,alt(x.f,n))}}if(mi>1e8)continue;let g=Math.round(mi);while(g>40)g-=12;while(g<28)g+=12;R.passo.forEach((h,i)=>nb.push([c+h,g,Math.max(1,((R.passo[i+1]??16)-h)*.9)]))}
+   if(nb.length&&S.modo=="cromática"&&S.tom==0)S.faixas.push(LONGA("Grave",CORES[2],EQ[R.grave[0]],nb,{vol:R.grave[1],eco:0,cauda:.05}))}
+  S.faixas=S.faixas.filter(f=>f.tipo!="bat"&&f.notas.length);const ini=S.voltas>=3?laco:0;R.bat.forEach(([nm,e,t,v],i)=>S.faixas.push(BATL(nm,CORES[[0,6,4][i]],EQ[e],BATE(t,ini,tot),{vol:v,cauda:.08})));
+  humano(S.faixas,laco,{soBateria:true,sw:q=="phonk"||q=="funk"?.14:.05});
+  S.faixas.forEach(f=>{if(!f.on||f.on.length!=S.voltas)partes(f)})}
+ VESTE={antes,depois:semPar()};parar();sel=0;TR=0;buffer=null;sync();lista();editor();rolo();tempo();sujo();aviso(q=="volta"?"som original de volta":"vestida de "+ROUPAS[q].nome+": aperte Tocar")}
+$("vestir").onchange=e=>{const q=e.target.value;e.target.value="";if(q)try{vestir(q)}catch(x){aviso("deu erro: "+x.message)}};
 $("midiBtn").onclick=()=>{$("arquivoMidi").dataset.oito="";$("arquivoMidi").click()};
 $("arquivoVideo").onchange=async e=>{const fl=e.target.files[0];e.target.value="";if(!fl)return;try{await consertarVideo(fl)}catch(x){aviso(x.message)}};
 $("arquivoMidi").onchange=async e=>{const fl=e.target.files[0];e.target.value="";if(!fl)return;try{await importarMidi(fl,!!e.target.dataset.oito)}catch(x){aviso(x.message)}};
