@@ -236,11 +236,12 @@ kbd{font:600 .66rem var(--f-mono);color:var(--apagado);border:1px solid var(--li
       <button data-m="novo">Novo projeto</button><button data-m="salvar">Salvar <kbd>Ctrl S</kbd></button><button data-m="abrir">Meus projetos…</button><hr>
       <button data-m="exportar">Baixar arquivo do projeto</button><button data-m="importar">Abrir arquivo do projeto…</button><button data-m="midi">Transformar MIDI em fórmulas…</button><button data-m="midi8">Transformar MIDI em 8 bits…</button><button data-m="link">Copiar link para mandar</button></div></details>
     <details class="menud"><summary>Exportar</summary><div>
-      <button data-m="wav">Música inteira (.wav)</button><button data-m="stems">Cada instrumento separado (.wav)</button><button data-m="video">Vídeo do Palco (.mp4)</button></div></details>
+      <button data-m="wav">Música inteira (.wav)</button><button data-m="stems">Cada instrumento separado (.wav)</button><button data-m="video">Vídeo do Palco (.mp4)</button><button data-m="consertar">Consertar vídeo que corta no celular…</button></div></details>
     <button class="ic2" id="desfazer" title="Desfazer (Ctrl Z)" aria-label="desfazer">↶</button><button class="ic2" id="refazer" title="Refazer (Ctrl Y)" aria-label="refazer">↷</button>
     <a href="./">Modo fácil</a><button class="lnk" id="ajudaBtn">Como funciona</button>
   </nav>
   <input type="file" id="arquivo" accept=".json,application/json" hidden>
+  <input type="file" id="arquivoVideo" accept=".mp4,video/mp4" hidden>
   <input type="file" id="arquivoMidi" accept=".mid,.midi,.kar,audio/midi" hidden>
 </header>
 
@@ -976,12 +977,52 @@ $("palcoGravar").onclick=async()=>{if(PAL.gravando){PAL.gravando.stop();return}
  const st=new MediaStream([...$("palcoTela").captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
  const tipo=["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm"].find(t=>MediaRecorder.isTypeSupported(t))||"";
  const rec=new MediaRecorder(st,tipo?{mimeType:tipo,videoBitsPerSecond:8e6}:{}),pedacos=[];rec.ondataavailable=e=>{if(e.data.size)pedacos.push(e.data)};
- rec.onstop=()=>{try{mestreFim.disconnect(dest)}catch(e){}PAL.cartao=null;parar();PAL.gravando=null;$("palcoGravar").textContent="● Gravar vídeo";
-  const ext=(rec.mimeType||"").includes("mp4")?"mp4":"webm",b=new Blob(pedacos,{type:rec.mimeType||"video/webm"}),a=document.createElement("a");
-  a.href=URL.createObjectURL(b);a.download=`pulsar-som-${nomeArquivo()}.${ext}`;document.body.appendChild(a);a.click();a.remove();$("palcoInfo").textContent=`pronto: vídeo .${ext} salvo nos seus downloads (${(b.size/1e6).toFixed(1)} MB)`};
+ rec.onstop=async()=>{try{mestreFim.disconnect(dest)}catch(e){}PAL.cartao=null;parar();PAL.gravando=null;$("palcoGravar").textContent="● Gravar vídeo";
+  let b=new Blob(pedacos,{type:rec.mimeType||"video/webm"}),seg=0;const ext=(rec.mimeType||"").includes("mp4")?"mp4":"webm";
+  if(ext=="mp4"){$("palcoInfo").textContent="montando o vídeo inteiro…";try{const r=await mp4Inteiro(b);b=r.blob;seg=r.seg||0}catch(e){console.warn("mp4Inteiro",e)}}
+  baixar(b,`pulsar-som-${nomeArquivo()}.${ext}`);
+  $("palcoInfo").textContent=ext=="mp4"?`pronto: vídeo de ${mmss(seg)} salvo nos seus downloads (${(b.size/1e6).toFixed(1)} MB)`:"pronto, mas este navegador só grava .webm, que o Instagram não aceita. Use o Chrome ou o Edge atualizado para sair em .mp4"};
  rec.start(500);PAL.gravando=rec;$("palcoGravar").textContent="■ Parar gravação";$("palcoInfo").textContent="gravando... não troque de aba";
  setTimeout(async()=>{if(PAL.gravando!==rec)return;PAL.cartao=null;await $("tocar").onclick();
   setTimeout(()=>{if(PAL.gravando!==rec)return;parar();PAL.cartao={tipo:"fim",t0:performance.now()};setTimeout(()=>{if(PAL.gravando===rec)rec.stop()},2600)},volta*1000+150)},1900)};
+// ===== vídeo: o navegador grava o MP4 em fatias e sem a duração; aqui ele vira um MP4 comum, que celular e Instagram leem inteiro =====
+async function mp4Inteiro(blob){const B=new Uint8Array(await blob.arrayBuffer()),D=new DataView(B.buffer),u32=p=>D.getUint32(p),u64=p=>u32(p)*4294967296+u32(p+4);
+ const caixas=(a,b)=>{const r=[];while(a+8<=b){let n=u32(a),h=8;if(n==1){n=u64(a+8);h=16}else if(n==0)n=b-a;if(n<h||a+n>b)break;r.push({t:String.fromCharCode(B[a+4],B[a+5],B[a+6],B[a+7]),a,i:a+h,f:a+n});a+=n}return r};
+ const acha=(x,...ns)=>{for(const n of ns)x=x&&caixas(x.i,x.f).find(c=>c.t==n);return x};
+ const topo=caixas(0,B.length),moov=topo.find(c=>c.t=="moov"),fatias=topo.filter(c=>c.t=="moof");if(!moov)throw Error("esse arquivo não é um MP4 que dê para ler");if(!fatias.length)return{blob,mudou:false};
+ // faixas (imagem e som) e valores padrão
+ const mvhd=acha(moov,"mvhd"),v1=c=>B[c.i]==1,escM=u32(mvhd.i+(v1(mvhd)?20:12)),FX=new Map();
+ for(const k of caixas(moov.i,moov.f).filter(c=>c.t=="trak")){const tk=acha(k,"tkhd"),md=acha(k,"mdia","mdhd");FX.set(u32(tk.i+(v1(tk)?20:12)),{k,tk,md,esc:u32(md.i+(v1(md)?20:12)),am:[],bl:[],pad:[0,0,0],fim:0})}
+ const mvex=acha(moov,"mvex");if(mvex)for(const x of caixas(mvex.i,mvex.f))if(x.t=="trex"){const q=FX.get(u32(x.i+4));if(q)q.pad=[u32(x.i+12),u32(x.i+16),u32(x.i+20)]}
+ for(const mf of fatias)for(const tf of caixas(mf.i,mf.f).filter(c=>c.t=="traf")){const cs=caixas(tf.i,tf.f),h=cs.find(c=>c.t=="tfhd"),q=FX.get(u32(h.i+4));if(!q)continue;
+  const fl=u32(h.i)&0xffffff;let p=h.i+8,base=mf.a,[dur,tam,mar]=q.pad;if(fl&1){base=u64(p);p+=8}if(fl&2)p+=4;if(fl&8){dur=u32(p);p+=4}if(fl&16){tam=u32(p);p+=4}if(fl&32)mar=u32(p);
+  const dt=cs.find(c=>c.t=="tfdt");let t=dt?(v1(dt)?u64(dt.i+4):u32(dt.i+4)):q.fim,o=base;
+  for(const r of cs.filter(c=>c.t=="trun")){const rf=u32(r.i)&0xffffff,n=u32(r.i+4);let p=r.i+8,m1=null;if(rf&1){o=base+D.getInt32(p);p+=4}if(rf&4){m1=u32(p);p+=4}const ini=o;let tem=0;
+   for(let s=0;s<n;s++){let d=dur,z=tam,m=s==0&&m1!=null?m1:mar,c=0;if(rf&256){d=u32(p);p+=4}if(rf&512){z=u32(p);p+=4}if(rf&1024){m=u32(p);p+=4}if(rf&2048){c=D.getInt32(p);p+=4}
+    if(o+z>B.length)break;q.am.push({t,d,z,c,chave:!(m&65536)});t+=d;o+=z;tem++}
+   q.fim=t;if(tem)q.bl.push({ini,f:o,n:tem,seg:q.am[q.am.length-tem].t/q.esc})}}
+ const FS=[...FX.values()].filter(q=>q.am.length);if(!FS.length)throw Error("a gravação veio vazia");
+ const t0=Math.min(...FS.map(q=>q.am[0].t/q.esc));
+ for(const q of FS){const A=q.am,N=A.length;for(let i=0;i<N-1;i++)A[i].d=Math.max(0,A[i+1].t-A[i].t);if(N>1&&!A[N-1].d)A[N-1].d=A[N-2].d;q.dur=A[N-1].t+A[N-1].d-A[0].t;q.atraso=Math.round((A[0].t/q.esc-t0)*escM);q.durM=Math.round(q.dur/q.esc*escM)}
+ // montagem das caixas
+ const N=(...v)=>{const r=new Uint8Array(v.length*4),d=new DataView(r.buffer);v.forEach((x,i)=>d.setUint32(i*4,x>>>0));return r};
+ const cx=(t,...ps)=>{const n=8+ps.reduce((s,p)=>s+p.length,0),r=new Uint8Array(n);new DataView(r.buffer).setUint32(0,n);for(let i=0;i<4;i++)r[4+i]=t.charCodeAt(i);let o=8;for(const p of ps){r.set(p,o);o+=p.length}return r};
+ const copia=c=>B.slice(c.a,c.f),comDur=(c,p0,p1,val)=>{const r=copia(c),d=new DataView(r.buffer),h=c.i-c.a;if(v1(c)){d.setUint32(h+p1,Math.floor(val/4294967296));d.setUint32(h+p1+4,val>>>0)}else d.setUint32(h+p0,val);return r};
+ const blocos=FS.flatMap(q=>q.bl.map(b=>({q,b}))).sort((a,b)=>a.b.seg-b.b.seg),durT=Math.max(...FS.map(q=>q.durM+q.atraso));
+ const grupos=(A,f)=>{const r=[];for(const s of A){const v=f(s);if(r.length&&r[r.length-1]===v)r[r.length-2]++;else r.push(1,v)}return r};
+ const monta=ini=>{let o=ini;for(const x of blocos){x.b.pos=o;o+=x.b.f-x.b.ini}
+  const trilha=q=>{const st=acha(q.k,"mdia","minf","stbl"),A=q.am,ts=grupos(A,s=>s.d),ct=A.some(s=>s.c)?grupos(A,s=>s.c):null,sc=[];q.bl.forEach((b,i)=>{if(!i||q.bl[i-1].n!=b.n)sc.push(i+1,b.n,1)});const chs=[];A.forEach((s,i)=>{if(s.chave)chs.push(i+1)});
+   const stbl=cx("stbl",copia(acha(st,"stsd")),cx("stts",N(0,ts.length/2,...ts)),...(ct?[cx("ctts",N(1<<24,ct.length/2),Uint8Array.from(N(...ct)))]:[]),...(chs.length<A.length?[cx("stss",N(0,chs.length),lista32(chs))]:[]),cx("stsc",N(0,sc.length/3,...sc)),cx("stsz",N(0,0,A.length),lista32(A.map(s=>s.z))),cx("stco",N(0,q.bl.length),lista32(q.bl.map(b=>b.pos))));
+   const dentro=(c,troca)=>cx(c.t,...caixas(c.i,c.f).map(f=>troca[f.t]?troca[f.t](f):copia(f)));
+   const ed=q.atraso>1?cx("edts",cx("elst",N(0,2,q.atraso,0xffffffff,65536,q.durM,0,65536))):null;
+   return cx("trak",comDur(q.tk,20,28,q.durM+q.atraso),...(ed?[ed]:[]),dentro(acha(q.k,"mdia"),{mdhd:f=>comDur(f,16,24,q.dur),minf:f=>dentro(f,{stbl:()=>stbl})}))};
+  return cx("moov",comDur(mvhd,16,24,durT),...FS.map(trilha))};
+ const lista32=v=>{const r=new Uint8Array(v.length*4),d=new DataView(r.buffer);v.forEach((x,i)=>d.setUint32(i*4,x));return r};
+ const ftyp=cx("ftyp",new TextEncoder().encode("isom\0\0\u0002\0isomiso2avc1mp41")),tam=blocos.reduce((s,x)=>s+x.b.f-x.b.ini,0),n0=ftyp.length+monta(0).length+8,cab=new Uint8Array(8);new DataView(cab.buffer).setUint32(0,tam+8);cab.set([109,100,97,116],4);
+ return{blob:new Blob([ftyp,monta(n0),cab,...blocos.map(x=>B.subarray(x.b.ini,x.b.f))],{type:"video/mp4"}),mudou:true,seg:durT/escM}}
+function baixar(b,nome){const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+const mmss=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+async function consertarVideo(fl){if(!/\.mp4$/i.test(fl.name))throw Error("escolha um vídeo .mp4 gravado aqui no estúdio");if(fl.size>1e9)throw Error("vídeo grande demais");aviso("consertando o vídeo…");const r=await mp4Inteiro(fl);if(!r.mudou){aviso("esse vídeo já está inteiro, não precisa de conserto");return}baixar(r.blob,fl.name.replace(/\.mp4$/i,"")+"-inteiro.mp4");aviso("vídeo consertado: "+mmss(r.seg)+", está nos downloads")}
 const nomeArquivo=()=>$("exemplo").value.normalize("NFD").replace(/[^\w]+/g,"-").replace(/^-|-$/g,"").toLowerCase()||"musica";
 
 const rnd=Math.random;
@@ -1080,14 +1121,15 @@ document.querySelectorAll(".menud button").forEach(b=>b.onclick=async()=>{b.clos
  if(m=="novo"){carregar("Começar do zero");$("projNome").value="Nova música";marcaSalvo()}
  else if(m=="salvar")salvar();else if(m=="abrir")meusProjetos();
  else if(m=="exportar")baixar(new Blob([JSON.stringify(projetoAtual(),null,1)],{type:"application/json"}),slug(nomeProj())+".pulsar.json");
- else if(m=="importar")$("arquivo").click();else if(m=="midi"||m=="midi8"){$("arquivoMidi").dataset.oito=m=="midi8"?"1":"";$("arquivoMidi").click()}else if(m=="link")await copiarLink();
+ else if(m=="consertar")$("arquivoVideo").click();else if(m=="importar")$("arquivo").click();else if(m=="midi"||m=="midi8"){$("arquivoMidi").dataset.oito=m=="midi8"?"1":"";$("arquivoMidi").click()}else if(m=="link")await copiarLink();
  else if(m=="wav")$("baixar").onclick();else if(m=="stems")await stems();
  else if(m=="video"){$("palcoBtn").onclick();$("palcoGravar").onclick()}}catch(e){aviso("deu erro: "+e.message)}});
 $("arquivo").onchange=async e=>{const fl=e.target.files[0];e.target.value="";if(!fl)return;if(fl.size>2e6)return aviso("arquivo grande demais para ser um projeto");try{abrirProjeto(JSON.parse(await fl.text()),"arquivo aberto");aviso("projeto aberto: "+nomeProj())}catch(x){aviso(x.message)}};
 $("midiBtn").onclick=()=>{$("arquivoMidi").dataset.oito="";$("arquivoMidi").click()};
+$("arquivoVideo").onchange=async e=>{const fl=e.target.files[0];e.target.value="";if(!fl)return;try{await consertarVideo(fl)}catch(x){aviso(x.message)}};
 $("arquivoMidi").onchange=async e=>{const fl=e.target.files[0];e.target.value="";if(!fl)return;try{await importarMidi(fl,!!e.target.dataset.oito)}catch(x){aviso(x.message)}};
 // arrastar um .mid ou um projeto para a tela
-addEventListener("dragover",e=>e.preventDefault());addEventListener("drop",async e=>{e.preventDefault();const fl=e.dataTransfer?.files?.[0];if(!fl)return;try{if(/\.(midi?|kar)$/i.test(fl.name))await importarMidi(fl,false);else if(/\.json$/i.test(fl.name)&&fl.size<2e6)abrirProjeto(JSON.parse(await fl.text()),"arquivo aberto");else aviso("solte aqui um .mid ou um projeto .json")}catch(x){aviso(x.message)}});
+addEventListener("dragover",e=>e.preventDefault());addEventListener("drop",async e=>{e.preventDefault();const fl=e.dataTransfer?.files?.[0];if(!fl)return;try{if(/\.(midi?|kar)$/i.test(fl.name))await importarMidi(fl,false);else if(/\.mp4$/i.test(fl.name))await consertarVideo(fl);else if(/\.json$/i.test(fl.name)&&fl.size<2e6)abrirProjeto(JSON.parse(await fl.text()),"arquivo aberto");else aviso("solte aqui um .mid ou um projeto .json")}catch(x){aviso(x.message)}});
 // abas do editor e ajuda
 $("abas").onclick=e=>{const a=e.target.dataset.aba;if(!a)return;document.querySelectorAll("#abas button").forEach(b=>b.classList.toggle("on",b.dataset.aba==a));document.querySelectorAll("#editor [data-pane]").forEach(p=>p.classList.toggle("on",p.dataset.pane==a))};
 $("ajudaBtn").onclick=()=>{$("ajuda").hidden=false};$("ajudaFechar").onclick=()=>{$("ajuda").hidden=true};$("meusFechar").onclick=()=>{$("meus").hidden=true};
