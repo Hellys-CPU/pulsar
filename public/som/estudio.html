@@ -1081,14 +1081,18 @@ function palcoDesenha(){const cv=$("palcoTela"),g2=cv.getContext("2d"),W=1080,H=
  const tocando=!!fonte&&buffer,laco=16*S.comp*60/S.bpm/4,V=S.voltas,agora=tocando?posicao():0,v=Math.min(V-1,Math.floor(agora/laco)),prog=tocando?(agora-v*laco)/laco:1;
  if(v!==PAL.vAnt){PAL.vAnt=v;PAL.tTroca=performance.now()}const dt=performance.now()-(PAL.tTroca||0);
  g2.fillStyle=TM.bg;g2.fillRect(0,0,W,H);
+ if(tocando){PAL.vivas={};for(const e of eventos){if(e.t>agora)break;if(e.t+e.dur+.12>agora)PAL.vivas[e.k]=e}}
  const ativas=partesAtivas(v),todas=S.faixas.filter(f=>f.notas.length&&!f.mudo&&!f.oculta),cheio=ativas.length>2&&ativas.length==todas.length;
  const nomeModelo=($("projNome").value||"Minha música").replace(/\s*\(.*\)$/,"");
  let titulo,formulas=[],legenda="";
- const linhasDe=({f,k})=>f.eq.split("\n").filter(x=>x.trim()).map(x=>/^\s*[A-Za-z_]\w*\s*=/.test(x)?texMat(x):`y${sub(k+1)} = `+texMat(x));
+ // cada fórmula vem com o nome do instrumento e, enquanto toca, com a nota e a frequência daquele instante
+ const linhasDe=({f,k})=>{const ls=f.eq.split("\n").filter(x=>x.trim()),u=ls.length-1;return ls.map((x,i)=>({txt:/^\s*[A-Za-z_]\w*\s*=/.test(x)?texMat(x):`y${sub(k+1)}(t) = `+texMat(x),f,k,ultima:i==u}))};
+ const soma={txt:"som(t) = "+ativas.map(a=>"y"+sub(a.k+1)).join(" + "),soma:true},novas=ativas.filter(a=>v==0||!partesAtivas(v-1).some(b=>b.k==a.k));
  if(!ativas.length){titulo="silêncio";legenda="nenhum instrumento nesta parte"}
- else if(ativas.length==1){const a=ativas[0];titulo=v==0&&V>1?`Matemática que se ouve · ${nomeModelo}`:`${a.k+1} · ${a.f.nome}`;formulas=linhasDe(a);legenda=a.f.dica||a.f.nome.toLowerCase()}
- else if(cheio){titulo=ativas.length==2?"Os dois juntos":`Todos juntos`;ativas.forEach(a=>formulas.push(...linhasDe(a)));formulas.push("y = "+ativas.map(a=>"y"+sub(a.k+1)).join(" + "));legenda=ativas.map(a=>a.f.nome.toLowerCase()).join(" + ")}
- else{titulo=ativas.map(a=>a.k+1).join(" + ");formulas=["y = "+ativas.map(a=>"y"+sub(a.k+1)).join(" + ")];legenda=ativas.map(a=>a.f.nome.toLowerCase()).join(" + ")}
+ else if(ativas.length==1){const a=ativas[0];titulo=v==0&&V>1?`Matemática que se ouve · ${nomeModelo}`:a.f.nome;formulas=linhasDe(a);legenda=a.f.dica||a.f.nome.toLowerCase()}
+ else{titulo=v==0&&V>1?`Matemática que se ouve · ${nomeModelo}`:ativas.length<=3?ativas.map(a=>a.f.nome).join(" + "):cheio?"Todos juntos":novas.length&&novas.length<=2?"Entra: "+novas.map(a=>a.f.nome).join(" + "):`${ativas.length} fórmulas juntas`;
+  // até quatro vozes: todas; acima disso, quem acabou de entrar (ou as quatro primeiras). No "todos juntos", a lista inteira
+  const quem=ativas.length<=4||cheio?ativas:(novas.length?novas:ativas).slice(0,4);quem.forEach(a=>formulas.push(...linhasDe(a)));formulas.push(soma);legenda=quem.length==1&&quem[0].f.dica?quem[0].f.dica:ativas.length<=4?"":ativas.map(a=>a.f.nome.toLowerCase()).join(" + ")}
  const caber=(txt,peso,tam,fam,max)=>{let s=tam;do{g2.font=`${peso} ${s}px ${fam}`;s-=2}while(g2.measureText(txt).width>max&&s>14);return s};
  const SANS='Unbounded,Figtree,"Segoe UI",sans-serif',SERIF='"Cambria Math","STIX Two Math","Latin Modern Math",Cambria,Georgia,serif';
  g2.fillStyle=TM.ink;g2.textAlign="center";g2.textBaseline="alphabetic";caber(titulo,800,64,SANS,920);g2.globalAlpha=ea(dt/450);g2.fillText(titulo,W/2,180+26*(1-ea(dt/450)));g2.globalAlpha=1;
@@ -1110,8 +1114,16 @@ function palcoDesenha(){const cv=$("palcoTela"),g2=cv.getContext("2d"),W=1080,H=
  // fórmulas e legenda
  let y=1270;g2.textAlign="center";g2.fillStyle=TM.ink;
  if(v==0&&V>1&&ativas.length==1){g2.font=`800 52px ${SANS}`;g2.fillText(`ESPERE ATÉ ${V}/${V}`,W/2,y);y+=78}
- const tamF=Math.max(24,Math.min(44,330/Math.max(1,formulas.length)));formulas.slice(0,10).forEach((fl,ix)=>{const s=caber(fl,"italic 400",tamF,SERIF,960);const a=ea((dt-120-70*ix)/420);g2.globalAlpha=a;g2.fillText(fl,W/2,y+18*(1-a));g2.globalAlpha=1;y+=s*1.35});
- g2.fillStyle=TM.leg;caber(legenda,"400",38,SERIF,940);g2.globalAlpha=ea((dt-300)/400);g2.fillText(legenda,W/2,y+16);g2.globalAlpha=1;
+ const vivo=formulas.length<=6,nOct=["Dó","Dó#","Ré","Ré#","Mi","Fá","Fá#","Sol","Sol#","Lá","Lá#","Si"],tamF=vivo?Math.max(30,Math.min(44,250/Math.max(1,formulas.length))):Math.max(24,Math.min(44,330/formulas.length));
+ const corDe=f=>{const n=parseInt(f.cor.slice(1,7),16),r=n>>16,gg=n>>8&255,b=n&255;return PAL.tema=="noite"?f.cor:`rgb(${r*.62|0},${gg*.62|0},${b*.62|0})`};
+ formulas.slice(0,12).forEach((fl,ix)=>{const a=ea((dt-120-70*ix)/420);g2.globalAlpha=a;g2.fillStyle=TM.ink;const pes=fl.soma?"italic 700":"italic 400";let lin=[fl.txt];g2.font=`${pes} 32px ${SERIF}`;
+  // fórmula comprida vira duas linhas, cortando no sinal mais perto do meio
+  if(vivo&&g2.measureText(fl.txt).width>960){const m=fl.txt.length*.52;let c=-1;for(const q of fl.txt.matchAll(/ [·+] /g))if(c<0||Math.abs(q.index-m)<Math.abs(c-m))c=q.index;if(c>0)lin=[fl.txt.slice(0,c),fl.txt.slice(c+1)]}
+  const s=Math.min(...lin.map(t=>caber(t,pes,lin[1]?Math.min(tamF,34):tamF,SERIF,960)));g2.font=`${pes} ${s}px ${SERIF}`;if(lin[1]){g2.fillText(lin[0],W/2,y+18*(1-a));y+=s*1.15}
+  g2.fillText(lin[lin.length-1],W/2,y+18*(1-a));y+=vivo?Math.max(38,s*1.1):s*1.3;
+  if(vivo&&fl.f&&fl.ultima){let t=fl.f.nome.toUpperCase();if(tocando&&fl.f.tipo!="bat"){const e=PAL.vivas?.[fl.k];if(e){const h=Math.round(69+12*Math.log2(e.f/440));t+=`   ·   ${nOct[(h%12+12)%12]}   ·   f = ${Math.round(e.f)} Hz`}}
+   g2.fillStyle=corDe(fl.f);g2.font=`800 24px ${SANS}`;g2.fillText(t,W/2,y-6);y+=46}g2.globalAlpha=1});
+ g2.fillStyle=TM.leg;caber(legenda,"400",vivo?34:38,SERIF,940);g2.globalAlpha=ea((dt-300)/400);g2.fillText(legenda,W/2,y+16);g2.globalAlpha=1;
  if(S.credito){g2.fillStyle=TM.ink;caber(S.credito,"700",30,SANS,940);g2.fillText(S.credito,W/2,1788)}
  g2.fillStyle=TM.ink;g2.font=`800 22px ${SANS}`;g2.fillText("PULSAR · SOM   ·   FEITO PELA HELLYS.   ·   FONES NO OUVIDO",W/2,1830);
  if(!tocando){g2.fillStyle=TM.leg;g2.font=`700 30px ${SANS}`;g2.fillText("aperte ▶ tocar para ver desenhando",W/2,1880)}}
